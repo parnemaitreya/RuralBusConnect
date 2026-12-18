@@ -1,0 +1,9 @@
+{
+    "appId": "com.ruralbusconnect.app",
+    "appName": "RuralBusConnect",
+    "webDir": "www",
+    "server": {
+        "url": "https://your-backend.example.com",
+        "cleartext": false
+    }
+}

@@ -1,0 +1,1610 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Passenger Dashboard | RuralBusConnect</title>
+
+    <style>
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: #263238;
+            font-family: Arial, sans-serif;
+        }
+
+        header {
+            background: #174a7e;
+            color: white;
+            padding: 20px 6%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            margin-right: 15px;
+        }
+
+        main {
+            max-width: 1100px;
+            margin: auto;
+            padding: 25px 15px;
+        }
+
+        .welcome {
+            background: #174a7e;
+            color: white;
+            padding: 30px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+        }
+
+        .panel {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 25px;
+            margin-bottom: 25px;
+        }
+
+        .search-grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(200px, 1fr));
+            gap: 18px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input, select {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 16px;
+        }
+
+        button {
+            border: none;
+            background: #174a7e;
+            color: white;
+            padding: 13px 22px;
+            border-radius: 7px;
+            cursor: pointer;
+            font-size: 15px;
+        }
+
+        button:hover {
+            background: #10365e;
+        }
+
+        .services {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(220px, 1fr));
+            gap: 18px;
+        }
+
+        .service-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 22px;
+        }
+
+        .service-card h3 {
+            color: #174a7e;
+        }
+
+        .service-card p {
+            color: #64748b;
+            line-height: 1.6;
+        }
+
+        .service-card a {
+            color: #174a7e;
+            font-weight: bold;
+        }
+
+        .coming-soon {
+            display: inline-block;
+            background: #f1f5f9;
+            color: #64748b;
+            padding: 7px 12px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .result {
+            padding: 18px;
+            border: 1px solid #cbd5e1;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .message {
+            padding: 15px;
+            background: #e8f0fa;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: #64748b;
+        }
+
+    </style>
+
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="anonymous">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="anonymous"></script>
+
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='ruralbus_design.css') }}">
+
+</head>
+
+<body class="passenger-page travel-dashboard">
+
+<header>
+
+    <h2>RuralBusConnect</h2>
+
+    <nav>
+        <a href="{{ url_for('home') }}">Home</a>
+        <a href="#profile">My Profile</a>
+        <form method="POST" action="{{ url_for('logout') }}" style="display:inline; margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" style="cursor:pointer;">Logout</button></form>
+    </nav>
+
+</header>
+<nav class="rbc-navigation travel-navigation" aria-label="Dashboard navigation"><a href="#passenger-overview">Overview</a>
+<a href="#bus-search">Find a Bus</a>
+<a href="#passenger-live-map">Live Tracking</a>
+<a href="#saved-routes">Favourite Routes</a>
+<a href="#my-travel-history">Travel History</a>
+<a href="#passenger-notifications">Notifications</a>
+<a href="#profile">My Profile</a>
+</nav>
+
+<main id="passenger-overview">
+
+    {% for category, message in
+       get_flashed_messages(with_categories=true) %}
+
+        <div class="message">{{ message }}</div>
+
+    {% endfor %}
+
+    <section class="welcome">
+
+        <h1>Welcome, {{ passenger.username }}!</h1>
+
+        <p>Find your bus. Plan your journey.</p>
+
+        <p>Date: {{ today }}</p>
+
+    </section>
+
+    <section class="panel" id="bus-search">
+
+        <h2>Find a Bus</h2>
+
+        <p>Select your starting village and destination.</p>
+
+        <form id="search-form">
+
+            <div class="search-grid">
+
+                <div>
+
+                    <label for="starting">Starting Village</label>
+
+                    <input id="starting"
+                           list="villages"
+                           placeholder="Enter starting village"
+                           required>
+
+                </div>
+
+                <div>
+
+                    <label for="destination">Destination Village</label>
+
+                    <input id="destination"
+                           list="villages"
+                           placeholder="Enter destination"
+                           required>
+
+                </div>
+
+            </div>
+
+            <datalist id="villages">
+
+                {% for village in villages %}
+
+                    <option value="{{ village.name }}">
+
+                {% endfor %}
+
+            </datalist>
+
+            
+    <div style="margin-top:18px;">
+
+        <label for="travel-date">Travel Date</label>
+
+        <input type="date"
+               id="travel-date"
+               value="{{ today }}"
+               min="{{ today }}"
+               required>
+
+    </div>
+
+<button type="submit" style="margin-top:20px;">
+                Search Buses
+            </button>
+
+        </form>
+
+        
+    <div style="margin-top:15px;">
+
+        <label style="font-weight:normal;">
+
+            <input type="checkbox"
+                   id="auto-refresh"
+                   checked
+                   style="width:auto;">
+
+            Automatically refresh bus status
+            every 30 seconds
+
+        </label>
+
+    </div>
+
+<div id="search-results" aria-live="polite"></div>
+
+    </section>
+
+    <h2>Passenger Services</h2>
+
+    <div class="services">
+
+        <section class="service-card">
+
+            <h3>Bus Timetable</h3>
+
+            <p>View bus routes and scheduled departure
+               and arrival timings.</p>
+
+            <a href="#bus-search">Find a Route</a>
+
+        </section>
+
+        <section class="service-card" id="live-tracking">
+
+            <h3>Live Bus Tracking</h3>
+
+            <p>Track your bus location during a journey.</p>
+
+            <a href="#passenger-live-map">Open Live Tracking</a>
+
+        </section>
+
+        <section class="service-card" id="favourite-routes">
+
+            <h3>Favourite Routes</h3>
+
+            <p>Save your frequently used bus routes.</p>
+
+            <a href="#saved-routes">View Favourite Routes</a>
+
+        </section>
+
+        <section class="service-card" id="travel-history">
+
+            <h3>Travel History</h3>
+
+            <p>View your previous recorded journeys.</p>
+
+            <a href="#my-travel-history">View Travel History</a>
+
+        </section>
+
+        <section class="service-card" id="notifications">
+
+            <h3>Notifications</h3>
+
+            <p>Receive updates about bus delays,
+               cancellations and service changes.</p>
+
+            <a href="#passenger-notifications">View Notifications</a>
+
+        </section>
+
+        <section class="service-card" id="profile">
+
+            <h3>My Profile</h3>
+
+            <p>Username: {{ passenger.username }}</p>
+
+            <p>Account Type: Passenger</p>
+
+            <form method="POST" action="{{ url_for('logout') }}" style="display:inline; margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" style="cursor:pointer;">Logout</button></form>
+
+        </section>
+
+    </div>
+
+
+<section class="panel" id="saved-routes">
+
+    <h2>My Favourite Routes</h2>
+
+    {% for route in favourites %}
+
+        <div class="result">
+
+            <h3>
+                {{ route.starting_village }}
+                to
+                {{ route.destination_village }}
+            </h3>
+
+            <p>Route Status: {{ route.status }}</p>
+
+            <button type="button"
+                    class="search-favourite"
+                    data-from="{{ route.starting_village }}"
+                    data-to="{{ route.destination_village }}">
+                Search This Route
+            </button>
+
+            <form method="POST"
+                  action="{{ url_for('passenger_manage') }}"
+                  style="margin-top:10px;">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="remove_favourite">
+
+                <input type="hidden"
+                       name="favourite_id"
+                       value="{{ route.id }}">
+
+                <button type="submit"
+                        style="background:#b91c1c;">
+                    Remove Favourite
+                </button>
+
+            </form>
+
+        </div>
+
+    {% else %}
+
+        <p>No favourite routes saved yet.</p>
+
+        <p>Search for a bus and select Save Favourite.</p>
+
+    {% endfor %}
+
+</section>
+
+<section class="panel" id="my-travel-history">
+
+    <h2>My Travel History</h2>
+
+    <p>Journeys you have personally recorded.</p>
+
+    {% for journey in travel_history %}
+
+        <div class="result">
+
+            <h3>Bus {{ journey.bus_number }}</h3>
+
+            <p>
+                {{ journey.starting_village }}
+                to
+                {{ journey.destination_village }}
+            </p>
+
+            <p>Date: {{ journey.trip_date }}</p>
+
+            <p>
+                Scheduled Timings:
+                {{ journey.planned_departure }}
+                -
+                {{ journey.planned_arrival }}
+            </p>
+
+            <p style="color:#15803d;">
+                Completed - Personally Recorded
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('passenger_manage') }}"
+                  onsubmit="return confirm('Remove this journey from your history?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="remove_journey">
+
+                <input type="hidden"
+                       name="history_id"
+                       value="{{ journey.id }}">
+
+                <button type="submit"
+                        style="background:#b91c1c;">
+                    Remove Record
+                </button>
+
+            </form>
+
+        </div>
+
+    {% else %}
+
+        <p>No journeys recorded yet.</p>
+
+    {% endfor %}
+
+</section>
+
+
+<section class="panel" id="passenger-notifications">
+
+    <h2>
+        Service Notifications
+        (<span id="notification-count">0</span>)
+    </h2>
+
+    <p>
+        Service updates for your favourite routes
+        over the next seven days.
+    </p>
+
+    <button type="button"
+            id="refresh-notifications">
+        Refresh Notifications
+    </button>
+
+    <div id="notification-results"
+         style="margin-top:20px;"
+         aria-live="polite">
+
+        Loading service updates...
+
+    </div>
+
+    <p id="notification-updated"
+       style="color:#64748b;"></p>
+
+</section>
+
+
+<section class="panel" id="passenger-live-map">
+
+    <h2>Live Bus Tracking</h2>
+
+    <p>
+        Search for your bus and select Track Live Bus
+        when a journey is in progress.
+    </p>
+
+    <h3 id="tracking-bus">No bus selected</h3>
+
+    <p id="tracking-route"></p>
+
+    <p id="tracking-status"
+       aria-live="polite"
+       style="font-weight:bold;">
+        Waiting for bus selection.
+    </p>
+
+    <div id="bus-map"
+         style="height:400px;width:100%;border-radius:10px;background:#e2e8f0;">
+    </div>
+
+    <div id="tracking-details"
+         style="padding:15px;background:#f8fafc;margin-top:15px;border-radius:8px;">
+
+        <p id="tracking-speed">Speed: Not available</p>
+
+        <p id="tracking-accuracy">Accuracy: Not available</p>
+
+        <p id="tracking-updated">Last update: Not available</p>
+
+    </div>
+
+    <button type="button"
+            id="stop-bus-tracking"
+            style="margin-top:15px;background:#64748b;">
+        Stop Tracking
+    </button>
+
+    <p style="color:#64748b;">
+        Location refreshes every 10 seconds while
+        tracking is active. GPS accuracy depends on
+        the driver's device and network connection.
+    </p>
+
+</section>
+
+</main>
+
+<footer>
+
+    RuralBusConnect | Connecting Rural Communities
+
+</footer>
+
+
+
+<script>
+
+    const form = document.getElementById("search-form");
+    const results = document.getElementById("search-results");
+
+    let lastSearch = null;
+    let loading = false;
+
+    function addText(parent, tag, value) {
+
+        const element = document.createElement(tag);
+
+        element.textContent = value;
+
+        parent.appendChild(element);
+
+        return element;
+
+    }
+
+    function formatTime(value) {
+
+        if (!value) return "Not recorded";
+
+        const date = new Date(value);
+
+        if (Number.isNaN(date.getTime())) {
+            return "Not recorded";
+        }
+
+        return date.toLocaleTimeString("en-IN", {
+            timeZone: "Asia/Kolkata",
+            hour: "2-digit",
+            minute: "2-digit",
+            hour12: false
+        });
+
+    }
+
+    function delayText(minutes) {
+
+        if (minutes === null || minutes === undefined) {
+            return "Not recorded";
+        }
+
+        if (minutes === 0) return "On Time";
+
+        if (minutes > 0) {
+            return minutes + " min late";
+        }
+
+        return Math.abs(minutes) + " min early";
+
+    }
+
+
+    function passengerAction(action, field, value, label) {
+
+        const actionForm = document.createElement("form");
+
+        actionForm.method = "POST";
+
+        actionForm.action =
+            "{{ url_for('passenger_manage') }}";
+
+        actionForm.style.marginTop = "12px";
+
+        const fields = {
+            csrf_token: {{ csrf_token() | tojson }},
+            action: action
+        };
+
+        fields[field] = value;
+
+        for (const [name, value] of Object.entries(fields)) {
+
+            const input = document.createElement("input");
+
+            input.type = "hidden";
+            input.name = name;
+            input.value = value;
+
+            actionForm.appendChild(input);
+
+        }
+
+        const button = document.createElement("button");
+
+        button.type = "submit";
+        button.textContent = label;
+
+        actionForm.appendChild(button);
+
+        return actionForm;
+
+    }
+
+    document.querySelectorAll(
+        ".search-favourite"
+    ).forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            document.getElementById("starting").value =
+                button.dataset.from;
+
+            document.getElementById("destination").value =
+                button.dataset.to;
+
+            document.getElementById("travel-date").value =
+                "{{ today }}";
+
+            document.getElementById(
+                "bus-search"
+            ).scrollIntoView({ behavior: "smooth" });
+
+            form.requestSubmit();
+
+        });
+
+    });
+
+    function renderBuses(data) {
+
+        results.textContent = "";
+
+        if (!data.length) {
+
+            results.textContent =
+                "No scheduled buses found.";
+
+            return;
+
+        }
+
+        addText(
+            results,
+            "h3",
+            data.length + " scheduled service(s) found"
+        );
+
+        for (const bus of data) {
+
+            const card = document.createElement("div");
+            card.className = "result";
+
+            addText(card, "h3", "Bus " + bus.bus_number);
+
+            addText(
+                card,
+                "p",
+                bus.starting_village + " to " +
+                bus.destination_village
+            );
+
+            addText(
+                card,
+                "p",
+                "Travel Date: " + bus.travel_date
+            );
+
+            const timing = addText(
+                card,
+                "h2",
+                bus.departure_time + " - " +
+                bus.arrival_time
+            );
+
+            timing.style.color = "#174a7e";
+
+            addText(
+                card,
+                "p",
+                "Total Bus Capacity: " + bus.capacity
+            );
+
+            const status = addText(
+                card,
+                "strong",
+                bus.status
+            );
+
+            status.style.display = "inline-block";
+            status.style.padding = "8px 12px";
+            status.style.borderRadius = "6px";
+            status.style.background = "#f1f5f9";
+
+            if (
+                bus.status === "Scheduled" ||
+                bus.status === "Completed"
+            ) {
+
+                status.style.color = "#15803d";
+
+            } else if (bus.status === "In Transit") {
+
+                status.style.color = "#1d4ed8";
+
+            } else if (
+                bus.status === "Awaiting Departure"
+            ) {
+
+                status.style.color = "#b45309";
+
+            } else {
+
+                status.style.color = "#b91c1c";
+
+            }
+
+            const details = document.createElement("div");
+
+            details.style.marginTop = "18px";
+            details.style.padding = "15px";
+            details.style.background = "#f8fafc";
+            details.style.borderRadius = "8px";
+
+            addText(
+                details,
+                "p",
+                "Actual Departure: " +
+                formatTime(bus.actual_departure)
+            );
+
+            if (bus.actual_departure) {
+
+                addText(
+                    details,
+                    "p",
+                    "Departure Status: " +
+                    delayText(bus.departure_delay_minutes)
+                );
+
+            }
+
+            addText(
+                details,
+                "p",
+                "Actual Arrival: " +
+                formatTime(bus.actual_arrival)
+            );
+
+            if (bus.actual_arrival) {
+
+                addText(
+                    details,
+                    "p",
+                    "Arrival Status: " +
+                    delayText(bus.arrival_delay_minutes)
+                );
+
+            }
+
+            if (bus.waiting_minutes !== null) {
+
+                addText(
+                    details,
+                    "p",
+                    "Departure not recorded for " +
+                    bus.waiting_minutes + " minute(s)."
+                );
+
+            }
+
+
+            // INTERMEDIATE STOP TRACKING
+
+            if (bus.boarding_status) {
+
+                addText(
+                    details,
+                    "p",
+                    "Boarding Status: " + bus.boarding_status
+                );
+
+            }
+
+            if (bus.boarding_actual_arrival) {
+
+                addText(
+                    details,
+                    "p",
+                    "Bus Arrived At Your Stop: " +
+                    formatTime(bus.boarding_actual_arrival)
+                );
+
+            }
+
+            if (bus.next_stop) {
+
+                addText(
+                    details,
+                    "p",
+                    "Next Stop: " + bus.next_stop
+                );
+
+            }
+
+            if (bus.total_stops > 0) {
+
+                addText(
+                    details,
+                    "p",
+                    "Intermediate Stops Completed: " +
+                    bus.completed_stops + " / " +
+                    bus.total_stops
+                );
+
+                const stopProgress =
+                    document.createElement("progress");
+
+                stopProgress.max = bus.total_stops;
+                stopProgress.value = bus.completed_stops;
+                stopProgress.style.width = "100%";
+
+                details.appendChild(stopProgress);
+
+                addText(
+                    details,
+                    "p",
+                    "Stop information is recorded by the driver."
+                );
+
+            }
+
+            card.appendChild(details);
+
+            if (
+                bus.trip_id &&
+                bus.status.startsWith("In Transit")
+            ) {
+
+                const trackButton = document.createElement(
+                    "button"
+                );
+
+                trackButton.type = "button";
+                trackButton.textContent = "Track Live Bus";
+
+                trackButton.style.marginTop = "12px";
+                trackButton.style.background = "#15803d";
+
+                trackButton.addEventListener(
+                    "click",
+                    function() {
+                        startBusTracking(bus.trip_id);
+                    }
+                );
+
+                card.appendChild(trackButton);
+
+            }
+
+
+
+            card.appendChild(passengerAction(
+                "save_favourite",
+                "schedule_id",
+                bus.schedule_id,
+                "Save Favourite Route"
+            ));
+
+            if (
+                bus.status === "Completed" &&
+                bus.trip_id
+            ) {
+
+                card.appendChild(passengerAction(
+                    "record_journey",
+                    "trip_id",
+                    bus.trip_id,
+                    "Record My Journey"
+                ));
+
+            }
+
+
+            results.appendChild(card);
+
+        }
+
+        addText(
+            results,
+            "p",
+            "Last updated: " +
+            formatTime(data[0].last_updated) + " IST"
+        );
+
+        addText(
+            results,
+            "p",
+            "Timings are based on recorded journey activity. " +
+            "Live GPS tracking is not yet available."
+        );
+
+    }
+
+    async function loadBuses(params, automatic = false) {
+
+        if (loading) return;
+
+        loading = true;
+
+        const button = form.querySelector(
+            'button[type="submit"]'
+        );
+
+        button.disabled = true;
+
+        if (!automatic) {
+            results.textContent = "Searching buses...";
+        }
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('search_timetable') }}?" +
+                new URLSearchParams(params),
+                { cache: "no-store" }
+            );
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Unable to search buses."
+                );
+
+            }
+
+            if (!Array.isArray(data)) {
+                throw new Error("Invalid timetable response.");
+            }
+
+            renderBuses(data);
+
+            lastSearch = params;
+
+        } catch (error) {
+
+            lastSearch = null;
+
+            results.textContent =
+                "Unable to refresh bus information. " +
+                "Please search again.";
+
+        } finally {
+
+            loading = false;
+            button.disabled = false;
+
+        }
+
+    }
+
+    form.addEventListener("submit", function(event) {
+
+        event.preventDefault();
+
+        const starting = document.getElementById(
+            "starting"
+        ).value.trim();
+
+        const destination = document.getElementById(
+            "destination"
+        ).value.trim();
+
+        const travelDate = document.getElementById(
+            "travel-date"
+        ).value;
+
+        lastSearch = null;
+
+        if (!starting || !destination || !travelDate) {
+
+            results.textContent =
+                "Enter both villages and travel date.";
+
+            return;
+
+        }
+
+        if (
+            starting.toLowerCase() ===
+            destination.toLowerCase()
+        ) {
+
+            results.textContent =
+                "Select two different villages.";
+
+            return;
+
+        }
+
+        loadBuses({
+            from: starting,
+            to: destination,
+            date: travelDate
+        });
+
+    });
+
+    form.addEventListener("input", function() {
+
+        lastSearch = null;
+
+    });
+
+    setInterval(function() {
+
+        const enabled = document.getElementById(
+            "auto-refresh"
+        ).checked;
+
+        if (
+            enabled &&
+            lastSearch &&
+            !loading &&
+            !document.hidden
+        ) {
+
+            loadBuses(lastSearch, true);
+
+        }
+
+    }, 30000);
+
+</script>
+
+
+
+
+<script>
+
+    let notificationLoading = false;
+
+    async function loadNotifications() {
+
+        if (notificationLoading) return;
+
+        notificationLoading = true;
+
+        const container = document.getElementById(
+            "notification-results"
+        );
+
+        const count = document.getElementById(
+            "notification-count"
+        );
+
+        const updated = document.getElementById(
+            "notification-updated"
+        );
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('passenger_notifications') }}",
+                { cache: "no-store" }
+            );
+
+            if (!response.ok) {
+                throw new Error("Notification request failed.");
+            }
+
+            const data = await response.json();
+
+            container.textContent = "";
+
+            count.textContent =
+                data.notifications.length;
+
+            if (data.favourite_count === 0) {
+
+                container.textContent =
+                    "Save a favourite route to receive service updates.";
+
+            } else if (data.notifications.length === 0) {
+
+                container.textContent =
+                    "No service alerts for your favourite routes.";
+
+            }
+
+            const colors = {
+                danger: "#b91c1c",
+                warning: "#b45309",
+                success: "#15803d",
+                info: "#174a7e"
+            };
+
+            for (const item of data.notifications) {
+
+                const card = document.createElement("div");
+
+                card.className = "result";
+
+                card.style.borderLeft =
+                    "5px solid " +
+                    (colors[item.level] || colors.info);
+
+                const title = document.createElement("h3");
+
+                title.textContent = item.title;
+
+                title.style.color =
+                    colors[item.level] || colors.info;
+
+                const route = document.createElement("p");
+
+                route.textContent =
+                    "Bus " + item.bus_number + " | " +
+                    item.starting_village + " to " +
+                    item.destination_village;
+
+                const message = document.createElement("p");
+
+                message.textContent = item.message;
+
+                const timing = document.createElement("p");
+
+                timing.textContent =
+                    item.travel_date + " | Departure: " +
+                    item.departure_time + " IST";
+
+                card.append(
+                    title,
+                    route,
+                    message,
+                    timing
+                );
+
+                container.appendChild(card);
+
+            }
+
+            updated.textContent =
+                "Last updated: " +
+                new Date(data.last_updated).toLocaleString(
+                    "en-IN",
+                    { timeZone: "Asia/Kolkata" }
+                ) + " IST";
+
+        } catch (error) {
+
+            container.textContent =
+                "Unable to load notifications. Please refresh.";
+
+            count.textContent = "-";
+            updated.textContent = "";
+
+        } finally {
+
+            notificationLoading = false;
+
+        }
+
+    }
+
+    document.getElementById(
+        "refresh-notifications"
+    ).addEventListener(
+        "click",
+        loadNotifications
+    );
+
+    loadNotifications();
+
+    setInterval(function() {
+
+        if (!document.hidden) {
+            loadNotifications();
+        }
+
+    }, 60000);
+
+</script>
+
+
+<script>
+
+    let trackingMap = null;
+    let busMarker = null;
+    let accuracyCircle = null;
+    let trackedTrip = null;
+    let trackingTimer = null;
+    let trackingGeneration = 0;
+    let trackingLoading = false;
+
+    function trackingText(id, value) {
+
+        document.getElementById(id).textContent = value;
+
+    }
+
+    function clearBusPosition() {
+
+        if (busMarker && trackingMap) {
+
+            trackingMap.removeLayer(busMarker);
+            busMarker = null;
+
+        }
+
+        if (accuracyCircle && trackingMap) {
+
+            trackingMap.removeLayer(accuracyCircle);
+            accuracyCircle = null;
+
+        }
+
+        trackingText(
+            "tracking-speed",
+            "Speed: Not available"
+        );
+
+        trackingText(
+            "tracking-accuracy",
+            "Accuracy: Not available"
+        );
+
+        trackingText(
+            "tracking-updated",
+            "Last update: Not available"
+        );
+
+    }
+
+    function initialiseTrackingMap() {
+
+        if (trackingMap) return true;
+
+        if (typeof L === "undefined") {
+
+            trackingText(
+                "tracking-status",
+                "Map unavailable. Check your internet connection."
+            );
+
+            return false;
+
+        }
+
+        trackingMap = L.map("bus-map").setView(
+            [20.5937, 78.9629],
+            5
+        );
+
+        L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }
+        ).addTo(trackingMap);
+
+        return true;
+
+    }
+
+    async function refreshBusLocation() {
+
+        if (
+            trackedTrip === null ||
+            trackingLoading ||
+            document.hidden
+        ) return;
+
+        trackingLoading = true;
+
+        const generation = trackingGeneration;
+        const tripId = trackedTrip;
+
+        try {
+
+            const response = await fetch(
+                "/api/tracking/" + tripId,
+                { cache: "no-store" }
+            );
+
+            const data = await response.json();
+
+            if (generation !== trackingGeneration) return;
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Tracking request failed."
+                );
+
+            }
+
+            trackingText(
+                "tracking-bus",
+                "Bus " + data.bus_number
+            );
+
+            trackingText(
+                "tracking-route",
+                data.starting_village + " to " +
+                data.destination_village
+            );
+
+            trackingText(
+                "tracking-status",
+                data.tracking_status
+            );
+
+            if (!data.location_available) {
+
+                clearBusPosition();
+
+                if (data.trip_status !== "In Transit") {
+
+                    clearInterval(trackingTimer);
+                    trackingTimer = null;
+                    trackedTrip = null;
+
+                }
+
+                return;
+
+            }
+
+            const position = [
+                data.latitude,
+                data.longitude
+            ];
+
+            if (!busMarker) {
+
+                busMarker = L.marker(position)
+                    .addTo(trackingMap);
+
+                trackingMap.setView(position, 15);
+
+            } else {
+
+                busMarker.setLatLng(position);
+
+            }
+
+            const popup = document.createElement("div");
+
+            popup.textContent =
+                "Bus " + data.bus_number;
+
+            busMarker.bindPopup(popup);
+
+            if (!accuracyCircle) {
+
+                accuracyCircle = L.circle(
+                    position,
+                    {
+                        radius: data.accuracy,
+                        color: "#2563eb",
+                        fillOpacity: 0.12
+                    }
+                ).addTo(trackingMap);
+
+            } else {
+
+                accuracyCircle.setLatLng(position);
+                accuracyCircle.setRadius(data.accuracy);
+
+            }
+
+            trackingText(
+                "tracking-speed",
+                "Speed: " + (
+                    data.speed_kmh === null
+                    ? "Not available"
+                    : data.speed_kmh + " km/h"
+                )
+            );
+
+            trackingText(
+                "tracking-accuracy",
+                "GPS accuracy: approximately " +
+                Math.round(data.accuracy) + " metres"
+            );
+
+            trackingText(
+                "tracking-updated",
+                "Last update: " +
+                new Date(data.updated_at).toLocaleString(
+                    "en-IN",
+                    { timeZone: "Asia/Kolkata" }
+                ) + " IST"
+            );
+
+        } catch (error) {
+
+            if (generation === trackingGeneration) {
+
+                clearBusPosition();
+
+                trackingText(
+                    "tracking-status",
+                    "Unable to retrieve current location."
+                );
+
+            }
+
+        } finally {
+
+            trackingLoading = false;
+
+        }
+
+    }
+
+    function startBusTracking(tripId) {
+
+        if (!initialiseTrackingMap()) return;
+
+        clearInterval(trackingTimer);
+
+        ++trackingGeneration;
+
+        clearBusPosition();
+
+        trackedTrip = tripId;
+
+        trackingText(
+            "tracking-status",
+            "Retrieving bus location..."
+        );
+
+        document.getElementById(
+            "passenger-live-map"
+        ).scrollIntoView({
+            behavior: "smooth"
+        });
+
+        trackingMap.invalidateSize();
+
+        refreshBusLocation();
+
+        trackingTimer = setInterval(
+            refreshBusLocation,
+            10000
+        );
+
+    }
+
+    function stopBusTracking() {
+
+        ++trackingGeneration;
+
+        clearInterval(trackingTimer);
+
+        trackingTimer = null;
+        trackedTrip = null;
+
+        clearBusPosition();
+
+        trackingText(
+            "tracking-status",
+            "Tracking stopped."
+        );
+
+        trackingText(
+            "tracking-bus",
+            "No bus selected"
+        );
+
+        trackingText("tracking-route", "");
+
+    }
+
+    document.getElementById(
+        "stop-bus-tracking"
+    ).addEventListener(
+        "click",
+        stopBusTracking
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        function() {
+
+            if (document.hidden) {
+
+                ++trackingGeneration;
+                clearBusPosition();
+
+            } else if (trackedTrip !== null) {
+
+                refreshBusLocation();
+
+            }
+
+        }
+    );
+
+</script>
+
+
+<footer class="rbc-footer">
+    <strong>RuralBusConnect</strong>
+    <p>Connecting Villages. Connecting People.</p>
+</footer>
+
+<button type="button"
+        id="rbc-back-top"
+        aria-label="Back to top"
+        title="Back to top">
+    &#8593;
+</button>
+
+<script>
+    document.getElementById("rbc-back-top")
+        .addEventListener("click", function() {
+            window.scrollTo({
+                top: 0,
+                behavior: "auto"
+            });
+        });
+</script>
+
+</body>
+</html>

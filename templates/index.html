@@ -1,0 +1,162 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#123c32">
+    <meta name="description" content="Find rural bus services connecting nearby villages.">
+    <title>RuralBusConnect | Your Village, Your Journey</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}">
+</head>
+
+<body class="home-page">
+
+    <header>
+        <a class="brand" href="/">
+            <span class="brand-icon">
+                <svg viewBox="0 0 24 24" width="26" height="26"
+                     fill="none" stroke="currentColor" stroke-width="1.7">
+                    <rect x="4" y="3" width="16" height="17" rx="4"/>
+                    <path d="M4 12h16M8 20v2M16 20v2"/>
+                    <path d="M8 16h1M15 16h1"/>
+                </svg>
+            </span>
+            <span class="logo">RuralBusConnect</span>
+        </a>
+
+        <nav>
+            <a href="/">Home</a>
+            <a href="#routes">Bus Routes</a>
+            <a href="#about">About</a>
+        </nav>
+
+        <div class="auth-buttons">
+            <a href="{{ url_for('login_choices') }}"
+               class="login-btn">Login</a>
+
+            <a href="{{ url_for('passenger_register') }}"
+               class="register-btn">Register</a>
+        </div>
+    </header>
+
+    <main>
+
+        <section class="hero">
+
+            <span class="hero-tag">
+                YOUR VILLAGE. YOUR JOURNEY.
+            </span>
+
+            <h1>
+                Connecting villages,<br>
+                bringing people closer.
+            </h1>
+
+            <p>
+                Find rural bus services and plan your next journey.
+            </p>
+
+            <div class="search-box">
+
+                <div class="search-field">
+                    <label for="from">From Village</label>
+
+                    <input type="text" id="from"
+                           placeholder="Starting village"
+                           autocomplete="off">
+
+                    <div id="from-suggestions"
+                         class="suggestions"></div>
+                </div>
+
+                <button type="button"
+                        class="swap-btn"
+                        onclick="swapVillages()"
+                        aria-label="Swap villages">
+                    &#8644;
+                </button>
+
+                <div class="search-field">
+                    <label for="to">To Village</label>
+
+                    <input type="text" id="to"
+                           placeholder="Destination village"
+                           autocomplete="off">
+
+                    <div id="to-suggestions"
+                         class="suggestions"></div>
+                </div>
+
+                <button type="button"
+                        class="search-btn"
+                        onclick="searchBuses()">
+                    Search Buses
+                </button>
+
+            </div>
+
+            <p class="search-note">
+                Free bus search. No account required.
+            </p>
+
+        </section>
+
+        <section class="results" id="routes">
+
+            <div class="section-heading">
+                <span class="eyebrow">PLAN YOUR JOURNEY</span>
+                <h2>Available Bus Services</h2>
+                <p>Explore routes connecting nearby villages.</p>
+            </div>
+
+            <div id="bus-results" aria-live="polite">
+                Select your villages above to find bus services.
+            </div>
+
+        </section>
+
+        <section class="home-features">
+
+            <div class="section-heading">
+                <span class="eyebrow">TRAVEL MADE SIMPLE</span>
+                <h2>Everything for your journey</h2>
+            </div>
+
+            <div class="feature-grid">
+
+                <article class="feature-card">
+                    <span class="feature-number">01</span>
+                    <h3>Find Your Route</h3>
+                    <p>Search for bus services between nearby villages.</p>
+                </article>
+
+                <article class="feature-card">
+                    <span class="feature-number">02</span>
+                    <h3>Plan Your Travel</h3>
+                    <p>Sign in to access bus schedules and journey updates.</p>
+                </article>
+
+                <article class="feature-card">
+                    <span class="feature-number">03</span>
+                    <h3>Track Your Bus</h3>
+                    <p>View live bus locations when drivers share GPS updates.</p>
+                </article>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <footer id="about">
+        <h3>RuralBusConnect</h3>
+        <p>Making rural transportation easier for everyone.</p>
+        <p class="footer-copy">&copy; 2026 RuralBusConnect</p>
+    </footer>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+
+</body>
+</html>

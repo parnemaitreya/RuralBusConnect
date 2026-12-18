@@ -1,0 +1,154 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - RuralBusConnect</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f7f5;
+            color: #24352d;
+        }
+
+        header {
+            background: #176b45;
+            color: white;
+            padding: 20px 7%;
+            font-size: 22px;
+            font-weight: bold;
+        }
+
+        .container {
+            max-width: 950px;
+            margin: 65px auto;
+            padding: 20px;
+            text-align: center;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            color: #68766e;
+            margin-bottom: 35px;
+        }
+
+        .roles {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+        }
+
+        .role-card {
+            background: white;
+            padding: 30px 20px;
+            border-radius: 14px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.07);
+        }
+
+        .role-card .emoji {
+            font-size: 42px;
+        }
+
+        .role-card h2 {
+            margin: 15px 0 10px;
+        }
+
+        .role-card p {
+            color: #68766e;
+            min-height: 45px;
+            line-height: 1.5;
+        }
+
+        .role-card a {
+            display: block;
+            margin-top: 20px;
+            padding: 12px;
+            background: #176b45;
+            color: white;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+        }
+
+        .role-card a:hover {
+            background: #105536;
+        }
+
+        .back {
+            display: inline-block;
+            margin-top: 30px;
+            color: #176b45;
+            text-decoration: none;
+        }
+
+        @media (max-width: 700px) {
+            .roles {
+                grid-template-columns: 1fr;
+            }
+
+            .container {
+                margin-top: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>🚌 RuralBusConnect</header>
+
+    <main class="container">
+        <h1>Welcome Back!</h1>
+
+        <p class="subtitle">
+            Please choose how you want to log in.
+        </p>
+
+        <div class="roles">
+
+            <div class="role-card">
+                <div class="emoji">🧑</div>
+                <h2>Passenger</h2>
+                <p>Access your account and manage your personal travel details.</p>
+                <a href="{{ url_for('login', role='passenger') }}">
+                    Login as Passenger
+                </a>
+            </div>
+
+            <div class="role-card">
+                <div class="emoji">🛡️</div>
+                <h2>Admin</h2>
+                <p>Manage routes, buses, drivers and transportation services.</p>
+                <a href="{{ url_for('login', role='admin') }}">
+                    Login as Admin
+                </a>
+            </div>
+
+            <div class="role-card">
+                <div class="emoji">🚌</div>
+                <h2>Driver</h2>
+                <p>Access assigned bus details and manage your trips.</p>
+                <a href="{{ url_for('login', role='driver') }}">
+                    Login as Driver
+                </a>
+            </div>
+
+        </div>
+
+        <a class="back" href="{{ url_for('home') }}">
+            ← Back to Homepage
+        </a>
+    </main>
+
+</body>
+</html>

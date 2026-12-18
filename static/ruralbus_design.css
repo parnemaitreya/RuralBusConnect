@@ -1,0 +1,790 @@
+
+:root {
+    --primary: #174a7e;
+    --dark: #123451;
+    --background: #f1f5f9;
+    --surface: #ffffff;
+    --text: #1e293b;
+    --border: #dbe3ec;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+}
+
+header {
+    background: var(--dark);
+    color: white;
+    padding: 18px 24px;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+main {
+    width: 96%;
+    max-width: 1500px;
+    margin: 24px auto;
+    min-width: 0;
+}
+
+.panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
+    scroll-margin-top: 90px;
+    min-width: 0;
+}
+
+.panel h2 {
+    color: var(--dark);
+    margin-bottom: 18px;
+}
+
+button,
+input,
+select,
+textarea {
+    font: inherit;
+    max-width: 100%;
+}
+
+button {
+    border-radius: 8px;
+    min-height: 44px;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+button:hover {
+    opacity: 0.88;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+select,
+textarea {
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 11px;
+    min-height: 44px;
+}
+
+input:focus,
+select:focus,
+textarea:focus,
+button:focus-visible,
+a:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 3px;
+}
+
+textarea {
+    resize: vertical;
+}
+
+.table-wrap {
+    width: 100%;
+    overflow-x: auto;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+
+th {
+    background: #e8eff7;
+    color: var(--dark);
+}
+
+th,
+td {
+    padding: 12px;
+    text-align: left;
+    overflow-wrap: anywhere;
+}
+
+tbody tr:hover {
+    background: #f8fafc;
+}
+
+.result {
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 18px;
+    margin-bottom: 15px;
+}
+
+.rbc-navigation {
+    background: white;
+    border-bottom: 1px solid var(--border);
+    padding: 12px 18px;
+    display: flex;
+    gap: 10px;
+    overflow-x: auto;
+    position: sticky;
+    top: 0;
+    z-index: 1100;
+}
+
+.rbc-navigation a {
+    background: #e8eff7;
+    color: var(--dark);
+    border-radius: 8px;
+    padding: 9px 14px;
+    text-decoration: none;
+    white-space: nowrap;
+    font-size: 14px;
+    font-weight: bold;
+}
+
+.rbc-navigation a:hover {
+    background: var(--primary);
+    color: white;
+}
+
+.rbc-footer {
+    text-align: center;
+    padding: 24px;
+    color: #64748b;
+    font-size: 14px;
+}
+
+#rbc-back-top {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--dark);
+    color: white;
+    border: none;
+    border-radius: 50%;
+    width: 48px;
+    height: 48px;
+    z-index: 1200;
+}
+
+@media (max-width: 768px) {
+
+    header {
+        padding: 14px;
+    }
+
+    main {
+        width: 96%;
+        padding: 0;
+        margin: 12px auto;
+    }
+
+    .panel {
+        padding: 15px;
+        margin-bottom: 15px;
+    }
+
+    .form-grid,
+    .stats-grid,
+    .dashboard-grid,
+    .services-grid,
+    .card-grid {
+        grid-template-columns: minmax(0, 1fr) !important;
+    }
+
+    input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]),
+    select,
+    textarea {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+
+    button {
+        max-width: 100%;
+        white-space: normal;
+    }
+
+    th,
+    td {
+        padding: 9px;
+        font-size: 13px;
+    }
+
+    .rbc-navigation {
+        padding: 10px;
+    }
+
+    #bus-map,
+    #admin-fleet-map {
+        height: 320px !important;
+    }
+
+    h1 {
+        font-size: 24px;
+    }
+
+    h2 {
+        font-size: 20px;
+    }
+
+    #rbc-back-top {
+        width: 42px;
+        height: 42px;
+        right: 12px;
+        bottom: 12px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+}
+
+
+/* Dashboard dynamic statistic colours */
+.stat-color-102b50 { color: #102b50; }
+.stat-color-15803d { color: #15803d; }
+.stat-color-174a7e { color: #174a7e; }
+.stat-color-1767bd { color: #1767bd; }
+.stat-color-176a35 { color: #176a35; }
+.stat-color-202b3c { color: #202b3c; }
+.stat-color-2563eb { color: #2563eb; }
+.stat-color-60758d { color: #60758d; }
+.stat-color-64748b { color: #64748b; }
+.stat-color-68788c { color: #68788c; }
+.stat-color-991b1b { color: #991b1b; }
+.stat-color-a32323 { color: #a32323; }
+.stat-color-b45309 { color: #b45309; }
+.stat-color-b91c1c { color: #b91c1c; }
+.stat-color-cbd5e1 { color: #cbd5e1; }
+.stat-color-ccd4df { color: #ccd4df; }
+.stat-color-d94343 { color: #d94343; }
+.stat-color-e05252 { color: #e05252; }
+.stat-color-e2e8f0 { color: #e2e8f0; }
+.stat-color-e3f5e9 { color: #e3f5e9; }
+.stat-color-e5eaf0 { color: #e5eaf0; }
+.stat-color-f0f4f9 { color: #f0f4f9; }
+.stat-color-f0fdf4 { color: #f0fdf4; }
+.stat-color-f1f5f9 { color: #f1f5f9; }
+.stat-color-f3f6fb { color: #f3f6fb; }
+.stat-color-f5f7fa { color: #f5f7fa; }
+.stat-color-f8fafc { color: #f8fafc; }
+.stat-color-fee2e2 { color: #fee2e2; }
+.stat-color-fef2f2 { color: #fef2f2; }
+.stat-color-ffe7e7 { color: #ffe7e7; }
+.stat-color-fffbeb { color: #fffbeb; }
+
+/* Admin dashboard redesign V2 */
+
+.admin-page {
+    --primary: #15803d;
+    --dark: #123c32;
+    --background: #f4f7f5;
+    --border: #dce5df;
+    background: var(--background);
+}
+
+.admin-page > header {
+    background: #123c32;
+    padding: 20px 26px;
+}
+
+.admin-page header h1 {
+    font-size: 24px;
+}
+
+.admin-page .admin-sidebar {
+    position: fixed;
+    left: 0;
+    top: 100px;
+    bottom: 0;
+    width: 245px;
+    padding: 16px;
+    background: white;
+    border-right: 1px solid #dce5df;
+    overflow-y: auto;
+    z-index: 1000;
+}
+
+.admin-page .admin-menu summary {
+    font-size: 13px;
+    font-weight: bold;
+    color: #52665b;
+    padding: 12px;
+    cursor: pointer;
+}
+
+.admin-page .rbc-navigation {
+    position: static;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 5px;
+    padding: 0;
+    border: none;
+    overflow: visible;
+}
+
+.admin-page .rbc-navigation a {
+    display: block;
+    background: transparent;
+    color: #344c40;
+    padding: 11px 12px;
+    white-space: normal;
+    font-size: 14px;
+}
+
+.admin-page .rbc-navigation a:hover,
+.admin-page .rbc-navigation a:focus-visible {
+    background: #e6f3eb;
+    color: #145a43;
+}
+
+.admin-page main {
+    width: auto;
+    max-width: none;
+    margin: 24px 24px 24px 269px;
+}
+
+.admin-page .panel {
+    border-radius: 14px;
+    border: 1px solid #dce5df;
+    padding: 24px;
+    box-shadow: 0 3px 12px rgba(18,60,50,.05);
+    scroll-margin-top: 24px;
+}
+
+.admin-page .panel > h2 {
+    color: #123c32;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5ece7;
+}
+
+
+.admin-page th {
+    background: #e8f2ec;
+    color: #123c32;
+}
+
+.admin-page tbody tr:hover {
+    background: #f4faf6;
+}
+
+.admin-page .table-wrap {
+    border-radius: 8px;
+    overflow-x: auto;
+}
+
+.admin-page input:focus,
+.admin-page select:focus,
+.admin-page textarea:focus {
+    outline-color: #15803d;
+}
+
+@media (max-width: 1000px) {
+    .admin-page .admin-sidebar {
+        position: static;
+        width: auto;
+        padding: 12px;
+        border-right: none;
+        border-bottom: 1px solid #dce5df;
+    }
+
+    .admin-page .rbc-navigation {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .admin-page main {
+        width: auto;
+        margin: 16px;
+    }
+
+    .admin-page .panel {
+        padding: 16px;
+    }
+
+    .admin-page header h1 {
+        font-size: 20px;
+    }
+}
+
+@media (max-width: 400px) {
+    .admin-page .rbc-navigation {
+        grid-template-columns: 1fr;
+    }
+
+    .admin-page main {
+        margin: 10px;
+    }
+}
+
+.admin-page .panel h2.stat-color-fee2e2 { color: #fee2e2; }
+
+.admin-page .panel h2.stat-color-ccd4df { color: #ccd4df; }
+
+.admin-page .panel h2.stat-color-64748b { color: #64748b; }
+
+.admin-page .panel h2.stat-color-176a35 { color: #176a35; }
+
+.admin-page .panel h2.stat-color-fffbeb { color: #fffbeb; }
+
+.admin-page .panel h2.stat-color-991b1b { color: #991b1b; }
+
+.admin-page .panel h2.stat-color-f5f7fa { color: #f5f7fa; }
+
+.admin-page .panel h2.stat-color-a32323 { color: #a32323; }
+
+.admin-page .panel h2.stat-color-f0f4f9 { color: #f0f4f9; }
+
+.admin-page .panel h2.stat-color-15803d { color: #15803d; }
+
+.admin-page .panel h2.stat-color-f1f5f9 { color: #f1f5f9; }
+
+.admin-page .panel h2.stat-color-e5eaf0 { color: #e5eaf0; }
+
+.admin-page .panel h2.stat-color-f0fdf4 { color: #f0fdf4; }
+
+.admin-page .panel h2.stat-color-102b50 { color: #102b50; }
+
+.admin-page .panel h2.stat-color-cbd5e1 { color: #cbd5e1; }
+
+.admin-page .panel h2.stat-color-68788c { color: #68788c; }
+
+.admin-page .panel h2.stat-color-d94343 { color: #d94343; }
+
+.admin-page .panel h2.stat-color-1767bd { color: #1767bd; }
+
+.admin-page .panel h2.stat-color-b45309 { color: #b45309; }
+
+.admin-page .panel h2.stat-color-e2e8f0 { color: #e2e8f0; }
+
+.admin-page .panel h2.stat-color-e3f5e9 { color: #e3f5e9; }
+
+.admin-page .panel h2.stat-color-b91c1c { color: #b91c1c; }
+
+.admin-page .panel h2.stat-color-60758d { color: #60758d; }
+
+.admin-page .panel h2.stat-color-f8fafc { color: #f8fafc; }
+
+.admin-page .panel h2.stat-color-e05252 { color: #e05252; }
+
+.admin-page .panel h2.stat-color-ffe7e7 { color: #ffe7e7; }
+
+.admin-page .panel h2.stat-color-2563eb { color: #2563eb; }
+
+.admin-page .panel h2.stat-color-f3f6fb { color: #f3f6fb; }
+
+.admin-page .panel h2.stat-color-fef2f2 { color: #fef2f2; }
+
+.admin-page .panel h2.stat-color-174a7e { color: #174a7e; }
+
+.admin-page .panel h2.stat-color-202b3c { color: #202b3c; }
+
+
+/* Driver and passenger redesign V2 */
+
+.travel-dashboard {
+    --primary: #15803d;
+    --dark: #123c32;
+    --background: #f4f7f5;
+    --border: #dce5df;
+    background: var(--background);
+}
+
+.travel-dashboard > header {
+    background: #123c32;
+    padding: 20px 24px;
+    color: white;
+}
+
+.travel-dashboard main {
+    width: 94%;
+    max-width: 1200px;
+    margin: 24px auto;
+}
+
+.travel-dashboard .travel-navigation {
+    background: white;
+    padding: 12px 18px;
+    gap: 8px;
+    border-bottom: 1px solid #dce5df;
+    position: sticky;
+    top: 0;
+    overflow-x: auto;
+}
+
+.travel-dashboard .travel-navigation a {
+    background: #e8f3ec;
+    color: #123c32;
+    padding: 12px 16px;
+    border-radius: 9px;
+    white-space: nowrap;
+}
+
+.travel-dashboard .travel-navigation a:hover {
+    background: #15803d;
+    color: white;
+}
+
+.travel-dashboard .panel {
+    background: white;
+    border: 1px solid #dce5df;
+    border-radius: 15px;
+    padding: 24px;
+    margin-bottom: 22px;
+    box-shadow: 0 3px 12px rgba(18,60,50,.05);
+    scroll-margin-top: 95px;
+}
+
+.travel-dashboard .panel > h2 {
+    color: #123c32;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #e5ece7;
+}
+
+.travel-dashboard .welcome {
+    background: linear-gradient(135deg,#123c32,#23734f);
+    color: white;
+    padding: 28px;
+    border-radius: 15px;
+    margin-bottom: 22px;
+}
+
+.travel-dashboard .welcome h1,
+.travel-dashboard .welcome p {
+    color: white;
+}
+
+.travel-dashboard .service-card {
+    background: white;
+    border: 1px solid #dce5df;
+    border-radius: 12px;
+    padding: 22px;
+}
+
+.travel-dashboard .service-card h3 {
+    color: #123c32;
+}
+
+.travel-dashboard button {
+    min-height: 44px;
+    border-radius: 9px;
+    font-weight: 600;
+}
+
+.travel-dashboard input,
+.travel-dashboard select,
+.travel-dashboard textarea {
+    border-radius: 9px;
+}
+
+.travel-dashboard th {
+    background: #e8f2ec;
+    color: #123c32;
+}
+
+.travel-dashboard tbody tr:hover {
+    background: #f4faf6;
+}
+
+.travel-dashboard .table-wrap {
+    overflow-x: auto;
+}
+
+.travel-dashboard .panel:target {
+    outline: 2px solid #15803d;
+    outline-offset: 3px;
+}
+
+@media (max-width: 768px) {
+
+    .travel-dashboard > header {
+        padding: 15px;
+    }
+
+    .travel-dashboard main {
+        width: auto;
+        margin: 12px;
+    }
+
+    .travel-dashboard .panel {
+        padding: 16px;
+        margin-bottom: 16px;
+    }
+
+    .travel-dashboard .welcome {
+        padding: 20px;
+    }
+
+    .travel-dashboard .travel-navigation {
+        padding: 10px;
+    }
+
+    .travel-dashboard .travel-navigation a {
+        padding: 11px 13px;
+        font-size: 13px;
+    }
+
+    .travel-dashboard .service-card {
+        padding: 16px;
+    }
+
+    .travel-dashboard .panel > h2 {
+        font-size: 21px;
+    }
+
+    .travel-dashboard input:not([type="hidden"])
+    :not([type="checkbox"]):not([type="radio"]) {
+        max-width: 100%;
+    }
+}
+
+.driver-page .panel h2.stat-color-123b52 { color: #123b52; }
+
+.driver-page .panel h2.stat-color-15803d { color: #15803d; }
+
+.driver-page .panel h2.stat-color-166534 { color: #166534; }
+
+.driver-page .panel h2.stat-color-174a7e { color: #174a7e; }
+
+.driver-page .panel h2.stat-color-2563eb { color: #2563eb; }
+
+.driver-page .panel h2.stat-color-263238 { color: #263238; }
+
+.driver-page .panel h2.stat-color-64748b { color: #64748b; }
+
+.driver-page .panel h2.stat-color-92400e { color: #92400e; }
+
+.driver-page .panel h2.stat-color-94a3b8 { color: #94a3b8; }
+
+.driver-page .panel h2.stat-color-991b1b { color: #991b1b; }
+
+.driver-page .panel h2.stat-color-b45309 { color: #b45309; }
+
+.driver-page .panel h2.stat-color-b91c1c { color: #b91c1c; }
+
+.driver-page .panel h2.stat-color-cbd5e1 { color: #cbd5e1; }
+
+.driver-page .panel h2.stat-color-dc2626 { color: #dc2626; }
+
+.driver-page .panel h2.stat-color-dcfce7 { color: #dcfce7; }
+
+.driver-page .panel h2.stat-color-e2e8f0 { color: #e2e8f0; }
+
+.driver-page .panel h2.stat-color-f1f5f9 { color: #f1f5f9; }
+
+.driver-page .panel h2.stat-color-f8fafc { color: #f8fafc; }
+
+.driver-page .panel h2.stat-color-fee2e2 { color: #fee2e2; }
+
+.driver-page .panel h2.stat-color-fef3c7 { color: #fef3c7; }
+
+
+/* Mobile compatibility V3 */
+
+.admin-page,
+.travel-dashboard {
+    overflow-wrap: break-word;
+}
+
+.admin-page img,
+.travel-dashboard img {
+    max-width: 100%;
+    height: auto;
+}
+
+.admin-page main,
+.travel-dashboard main {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+
+    .admin-page .panel,
+    .travel-dashboard .panel {
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .admin-page input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    .travel-dashboard input:not([type="hidden"]):not([type="checkbox"]):not([type="radio"]),
+    .admin-page select,
+    .travel-dashboard select,
+    .admin-page textarea,
+    .travel-dashboard textarea {
+        width: 100%;
+        min-width: 0;
+        font-size: 16px;
+    }
+
+    .admin-page button,
+    .travel-dashboard button {
+        min-height: 44px;
+        touch-action: manipulation;
+    }
+
+    .travel-dashboard .travel-navigation {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overscroll-behavior-x: contain;
+    }
+
+    .travel-dashboard .travel-navigation a {
+        flex-shrink: 0;
+    }
+
+    .admin-page .table-wrap,
+    .travel-dashboard .table-wrap {
+        max-width: 100%;
+        overflow-x: auto;
+    }
+
+    .admin-page #admin-fleet-map,
+    .travel-dashboard #bus-map {
+        max-width: 100%;
+        min-height: 280px;
+    }
+
+    .admin-page header,
+    .travel-dashboard header {
+        flex-wrap: wrap;
+        gap: 12px;
+    }
+}
+
+@media (max-width: 400px) {
+
+    .admin-page main,
+    .travel-dashboard main {
+        margin: 8px;
+    }
+
+    .admin-page .panel,
+    .travel-dashboard .panel {
+        padding: 12px;
+    }
+
+    .travel-dashboard h1 {
+        font-size: 23px;
+    }
+}

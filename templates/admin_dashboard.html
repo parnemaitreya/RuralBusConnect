@@ -1,0 +1,3092 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RuralBusConnect - Admin Dashboard</title>
+
+    <style>
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f3f6fb;
+            color: #202b3c;
+        }
+
+        header {
+            background: #102b50;
+            color: white;
+            padding: 20px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        header h1 { margin: 0; font-size: 23px; }
+
+        header a {
+            color: white;
+            text-decoration: none;
+            background: #e05252;
+            padding: 10px 16px;
+            border-radius: 7px;
+        }
+
+        main { padding: 25px; max-width: 1300px; margin: auto; }
+
+        .welcome { margin-bottom: 25px; }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .stat, .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 2px 10px rgba(0,0,0,.05);
+        }
+
+        .stat h2 { color: #1767bd; font-size: 28px; margin: 8px 0 0; }
+
+        .panel { margin-bottom: 22px; }
+
+        h2 { margin-top: 0; }
+
+        input, select {
+            width: 100%;
+            padding: 11px;
+            margin: 6px 0 12px;
+            border: 1px solid #ccd4df;
+            border-radius: 6px;
+        }
+
+        button {
+            padding: 10px 15px;
+            border: 0;
+            border-radius: 6px;
+            cursor: pointer;
+            background: #1767bd;
+            color: white;
+        }
+
+        button.delete { background: #d94343; }
+        button.edit { background: #60758d; }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+        }
+
+        .table-wrap { overflow-x: auto; }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 550px;
+        }
+
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #e5eaf0;
+        }
+
+        th { background: #f0f4f9; }
+
+        .message {
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 12px;
+            background: #e3f5e9;
+            color: #176a35;
+        }
+
+        .error {
+            background: #ffe7e7;
+            color: #a32323;
+        }
+
+        .small-form {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .small-form input, .small-form select {
+            min-width: 110px;
+            width: auto;
+            margin: 0;
+        }
+
+        .muted { color: #68788c; font-size: 14px; }
+    </style>
+
+<link rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin="anonymous">
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+        crossorigin="anonymous"></script>
+
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='ruralbus_design.css') }}">
+
+</head>
+
+<body class="admin-page">
+
+<header>
+    <h1>RuralBusConnect | Admin Panel</h1>
+    <div>
+        Welcome, {{ session.username }}
+        &nbsp;
+        <form method="POST" action="{{ url_for('logout') }}" style="display:inline; margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" style="cursor:pointer;">Logout</button></form>
+    </div>
+</header>
+
+<aside class="admin-sidebar">
+    <details class="admin-menu" open>
+        <summary>Management Menu</summary>
+        <nav class="rbc-navigation"
+             aria-label="Admin navigation">
+<a href="#admin-overview">Dashboard Overview</a>
+<a href="#village-management">Villages</a>
+<a href="#route-management">Routes</a>
+<a href="#route-stop-management">Intermediate Stops</a>
+<a href="#bus-management">Buses</a>
+<a href="#driver-management">Drivers</a>
+<a href="#driver-attendance">Driver Attendance</a>
+<a href="#assignment-management">Bus Assignments</a>
+<a href="#schedule-management">Bus Schedules</a>
+<a href="#admin-trip-monitoring">Trip Monitoring</a>
+<a href="#scheduled-journey-monitoring">Scheduled Journeys</a>
+<a href="#admin-live-fleet">Live Fleet</a>
+<a href="#complaint-management">Bus Complaints</a>
+<a href="#leave-management">Driver Leave</a>
+<a href="#passenger-accounts">Passengers</a>
+<a href="#admin-activity">Activity History</a>
+
+        </nav>
+    </details>
+</aside>
+
+
+<main id="admin-overview">
+
+    <div class="welcome">
+        <h2>Admin Dashboard</h2>
+        <p class="muted">Manage villages, routes, buses and transportation operations.</p>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {% if category == 'error' %}error{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+    <div class="stats">
+        <div class="stat">
+            <div>Villages</div>
+            <h2>{{ stats.villages }}</h2>
+        </div>
+        <div class="stat">
+            <div>Routes</div>
+            <h2>{{ stats.routes }}</h2>
+        </div>
+        <div class="stat">
+            <div>Buses</div>
+            <h2>{{ stats.buses }}</h2>
+        </div>
+        <div class="stat">
+            <div>Drivers</div>
+            <h2>{{ stats.drivers }}</h2>
+        </div>
+        <div class="stat">
+            <div>Passengers</div>
+            <h2>{{ stats.passengers }}</h2>
+        </div>
+    </div>
+
+    <section class="panel" id="village-management">
+        <h2>Village Management</h2>
+        <p class="muted">Add new villages to the RuralBusConnect network.</p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add_village">
+
+            <div class="form-grid">
+                <div>
+                    <label>Village Name</label>
+                    
+<input name="name"
+       id="admin-village-name"
+       list="admin-village-suggestions"
+       autocomplete="off"
+       required
+       placeholder="Type village name">
+
+<datalist id="admin-village-suggestions">
+    {% for village in villages %}
+    <option value="{{ village.name }}"
+            data-mandal="{{ village.mandal }}"
+            data-district="{{ village.district }}">
+    </option>
+    {% endfor %}
+</datalist>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const input = document.getElementById("admin-village-name");
+    const suggestions = document.getElementById(
+        "admin-village-suggestions"
+    );
+    const form = input.closest("form");
+    const mandal = form.querySelector('[name="mandal"]');
+    const district = form.querySelector('[name="district"]');
+
+    input.addEventListener("input", function () {
+        const name = input.value.trim().toLowerCase();
+
+        const match = Array.from(suggestions.options).find(
+            option => option.value.toLowerCase() === name
+        );
+
+        if (match) {
+            mandal.value = match.dataset.mandal;
+            district.value = match.dataset.district;
+        }
+    });
+});
+</script>
+
+                </div>
+                <div>
+                    <label>Mandal</label>
+                    <input name="mandal" required placeholder="Enter mandal">
+                </div>
+                <div>
+                    <label>District</label>
+                    <input name="district" required placeholder="Enter district">
+                </div>
+            </div>
+
+            <button type="submit">Add Village</button>
+        </form>
+
+        <h3>Existing Villages</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Village</th>
+                        <th>Mandal</th>
+                        <th>District</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                {% for village in villages %}
+                    <tr>
+                        <td>{{ village.id }}</td>
+                        <td>{{ village.name }}</td>
+                        <td>{{ village.mandal }}</td>
+                        <td>{{ village.district }}</td>
+                        <td>
+                            <details>
+                                <summary>Edit</summary>
+                                <form method="POST" action="{{ url_for('admin_manage') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="edit_village">
+                                    <input type="hidden" name="village_id" value="{{ village.id }}">
+                                    <input name="name" value="{{ village.name }}" required>
+                                    <input name="mandal" value="{{ village.mandal }}" required>
+                                    <input name="district" value="{{ village.district }}" required>
+                                    <button type="submit">Save Changes</button>
+                                </form>
+                            </details>
+
+                            <form method="POST" action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this village?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="delete_village">
+                                <input type="hidden" name="village_id" value="{{ village.id }}">
+                                <button class="delete" type="submit">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">No villages available.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="route-management">
+        <h2>Route Management</h2>
+        <p class="muted">Create routes by selecting two existing villages.</p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add_route">
+
+            <div class="form-grid">
+                <div>
+                    <label>Starting Village</label>
+                    <select name="starting_village" required>
+                        <option value="">Select starting village</option>
+                        {% for village in villages %}
+                            <option value="{{ village.name }}">{{ village.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Destination Village</label>
+                    <select name="destination_village" required>
+                        <option value="">Select destination village</option>
+                        {% for village in villages %}
+                            <option value="{{ village.name }}">{{ village.name }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit">Create Route</button>
+        </form>
+
+        <h3>Existing Routes</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Starting Village</th>
+                        <th>Destination</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for route in routes %}
+                    <tr>
+                        <td>{{ route.id }}</td>
+                        <td>{{ route.starting_village }}</td>
+                        <td>{{ route.destination_village }}</td>
+                        <td>{{ route.status }}</td>
+                        <td>
+                            <details>
+                                <summary>Edit</summary>
+                                <form method="POST" action="{{ url_for('admin_manage') }}">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    <input type="hidden" name="action" value="edit_route">
+                                    <input type="hidden" name="route_id" value="{{ route.id }}">
+
+                                    <label>Starting Village</label>
+                                    <select name="starting_village" required>
+                                        {% for village in villages %}
+                                            <option value="{{ village.name }}"
+                                                {% if village.name == route.starting_village %}selected{% endif %}>
+                                                {{ village.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Destination</label>
+                                    <select name="destination_village" required>
+                                        {% for village in villages %}
+                                            <option value="{{ village.name }}"
+                                                {% if village.name == route.destination_village %}selected{% endif %}>
+                                                {{ village.name }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Status</label>
+                                    <select name="status">
+                                        {% for status in ['Planned', 'Active', 'Inactive'] %}
+                                            <option value="{{ status }}"
+                                                {% if route.status == status %}selected{% endif %}>
+                                                {{ status }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit">Save Route</button>
+                                </form>
+                            </details>
+
+                            <form method="POST" action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this route?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <input type="hidden" name="action" value="delete_route">
+                                <input type="hidden" name="route_id" value="{{ route.id }}">
+                                <button type="submit" class="delete">Delete</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5">No routes created yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+
+
+    <section class="panel" id="route-stop-management">
+        <h2>Intermediate Stop Management</h2>
+
+        <p class="muted">
+            Manage intermediate villages and expected arrival
+            times along each bus route.
+        </p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+            <input type="hidden" name="action"
+                   value="add_route_stop">
+
+            <div class="form-grid">
+                <div>
+                    <label>Select Route</label>
+                    <select name="route_id" required>
+                        <option value="">Select route</option>
+                        {% for route in routes %}
+                        <option value="{{ route.id }}">
+                            {{ route.starting_village }}
+                            &rarr;
+                            {{ route.destination_village }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Intermediate Village</label>
+                    <select name="village_id" required>
+                        <option value="">Select village</option>
+                        {% for village in villages %}
+                        <option value="{{ village.id }}">
+                            {{ village.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Stop Position</label>
+                    <input type="number" name="stop_order"
+                           min="1" placeholder="Example: 1" required>
+                </div>
+
+                <div>
+                    <label>Minutes After Departure</label>
+                    <input type="number" name="offset_minutes"
+                           min="1" placeholder="Example: 10" required>
+                </div>
+            </div>
+
+            <button type="submit">Add Intermediate Stop</button>
+        </form>
+
+        <h3>Existing Intermediate Stops</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Route</th>
+                        <th>Village</th>
+                        <th>Position</th>
+                        <th>Arrival Offset</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                    {% for stop in route_stops %}
+                    <tr>
+                        <td>
+                            {{ stop.starting_village }}
+                            &rarr;
+                            {{ stop.destination_village }}
+                        </td>
+
+                        <td>{{ stop.village_name }}</td>
+                        <td>{{ stop.stop_order }}</td>
+                        <td>{{ stop.offset_minutes }} min</td>
+
+                        <td>
+                            <details>
+                                <summary>Edit</summary>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin_manage') }}">
+
+                                    <input type="hidden" name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden" name="action"
+                                           value="edit_route_stop">
+
+                                    <input type="hidden" name="stop_id"
+                                           value="{{ stop.id }}">
+
+                                    <input type="hidden" name="route_id"
+                                           value="{{ stop.route_id }}">
+
+                                    <label>Village</label>
+                                    <select name="village_id" required>
+                                        {% for village in villages %}
+                                        <option value="{{ village.id }}"
+                                            {% if village.id == stop.village_id %}
+                                            selected
+                                            {% endif %}>
+                                            {{ village.name }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Stop Position</label>
+                                    <input type="number" name="stop_order"
+                                           min="1"
+                                           value="{{ stop.stop_order }}"
+                                           required>
+
+                                    <label>Minutes After Departure</label>
+                                    <input type="number" name="offset_minutes"
+                                           min="1"
+                                           value="{{ stop.offset_minutes }}"
+                                           required>
+
+                                    <button type="submit">
+                                        Save Changes
+                                    </button>
+                                </form>
+                            </details>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this stop?');">
+
+                                <input type="hidden" name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden" name="action"
+                                       value="delete_route_stop">
+
+                                <input type="hidden" name="stop_id"
+                                       value="{{ stop.id }}">
+
+                                <button type="submit" class="delete">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                    {% else %}
+                    <tr>
+                        <td colspan="5">
+                            No intermediate stops added yet.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="bus-management">
+        <h2>Bus Management</h2>
+        <p class="muted">
+            Register and manage buses in the RuralBusConnect network.
+        </p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add_bus">
+
+            <div class="form-grid">
+                <div>
+                    <label>Bus Registration Number</label>
+                    <input name="bus_number"
+                           placeholder="Enter registration number"
+                           required>
+                </div>
+
+                <div>
+                    <label>Seating Capacity</label>
+                    <input type="number" name="capacity"
+                           min="1" placeholder="Enter capacity"
+                           required>
+                </div>
+
+                <div>
+                    <label>Bus Status</label>
+                    <select name="status">
+                        <option value="Active">Active</option>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Maintenance">Maintenance</option>
+                    </select>
+                </div>
+            </div>
+
+            <button type="submit">Add Bus</button>
+        </form>
+
+        <h3>Registered Buses</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Bus Number</th>
+                        <th>Capacity</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for bus in buses %}
+                    <tr>
+                        <td>{{ bus.id }}</td>
+                        <td>{{ bus.bus_number }}</td>
+                        <td>{{ bus.capacity }}</td>
+                        
+<td>
+    <strong>Current: {{ bus.status }}</strong>
+
+    <form method="POST"
+          action="{{ url_for('admin_manage') }}">
+
+        <input type="hidden"
+               name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden"
+               name="action"
+               value="update_bus_status">
+
+        <input type="hidden"
+               name="bus_id"
+               value="{{ bus.id }}">
+
+        <select name="status" required>
+            {% for status in ['Active', 'Inactive', 'Maintenance'] %}
+                <option value="{{ status }}"
+                    {% if bus.status == status %}selected{% endif %}>
+                    {{ status }}
+                </option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">
+            Update Status
+        </button>
+    </form>
+</td>
+
+
+                        <td>
+                            <details>
+                                <summary>Edit Bus</summary>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin_manage') }}">
+
+                                    <input type="hidden" name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden" name="action"
+                                           value="edit_bus">
+
+                                    <input type="hidden" name="bus_id"
+                                           value="{{ bus.id }}">
+
+                                    <label>Bus Number</label>
+                                    <input name="bus_number"
+                                           value="{{ bus.bus_number }}"
+                                           required>
+
+                                    <label>Seating Capacity</label>
+                                    <input type="number" name="capacity"
+                                           min="1"
+                                           value="{{ bus.capacity }}"
+                                           required>
+
+                                    <label>Status</label>
+
+                                    <select name="status">
+                                        {% for status in ['Active', 'Inactive', 'Maintenance'] %}
+                                            <option value="{{ status }}"
+                                                {% if bus.status == status %}selected{% endif %}>
+                                                {{ status }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit">Save Changes</button>
+                                </form>
+                            </details>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this bus?');">
+
+                                <input type="hidden" name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden" name="action"
+                                       value="delete_bus">
+
+                                <input type="hidden" name="bus_id"
+                                       value="{{ bus.id }}">
+
+                                <button class="delete" type="submit">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                {% else %}
+                    <tr>
+                        <td colspan="5">No buses registered yet.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+
+    <section class="panel" id="driver-management">
+        <h2>Driver Management</h2>
+        <p class="muted">Create and manage driver accounts.</p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add_driver">
+
+            <div class="form-grid">
+                <div>
+                    <label>Driver Username</label>
+                    <input name="username"
+                           minlength="3"
+                           placeholder="Enter driver username"
+                           required>
+                </div>
+
+                <div>
+                    <label>Driver Password</label>
+                    <input type="password"
+                           name="password"
+                           minlength="12"
+                           autocomplete="new-password"
+                           placeholder="Minimum 12 characters"
+                           required>
+                </div>
+            </div>
+
+            <button type="submit">Add Driver</button>
+        </form>
+
+        <h3>Registered Drivers</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Driver ID</th>
+                        <th>Username</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for driver in drivers %}
+                    <tr>
+                        <td>{{ driver.id }}</td>
+                        <td>{{ driver.username }}</td>
+
+                        <td>
+                            <details>
+                                <summary>Edit Driver</summary>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin_manage') }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="edit_driver">
+
+                                    <input type="hidden"
+                                           name="driver_id"
+                                           value="{{ driver.id }}">
+
+                                    <label>Username</label>
+                                    <input name="username"
+                                           minlength="3"
+                                           value="{{ driver.username }}"
+                                           required>
+
+                                    <label>New Password (Optional)</label>
+                                    <input type="password"
+                                           name="password"
+                                           minlength="12"
+                                           autocomplete="new-password"
+                                           placeholder="Leave empty to keep current password">
+
+                                    <button type="submit">
+                                        Save Changes
+                                    </button>
+                                </form>
+                            </details>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this driver account?');">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="delete_driver">
+
+                                <input type="hidden"
+                                       name="driver_id"
+                                       value="{{ driver.id }}">
+
+                                <button type="submit" class="delete">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                {% else %}
+                    <tr>
+                        <td colspan="3">No drivers registered yet.</td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+
+    
+    <section class="panel" id="driver-attendance">
+
+        <h2>Driver Attendance Management</h2>
+
+        <p class="muted">
+            Monitor daily driver attendance and availability.
+        </p>
+
+        <form method="GET"
+              action="{{ url_for('admin_dashboard') }}#driver-attendance">
+
+            <label>Attendance Date</label>
+
+            <input type="date"
+                   name="attendance_date"
+                   value="{{ attendance_date }}"
+                   required>
+
+            <button type="submit">View Attendance</button>
+
+        </form>
+
+        <div style="display:grid;
+                    grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+                    gap:12px;
+                    margin:20px 0;">
+
+            {% for status in attendance_statuses %}
+
+                <div style="padding:15px;
+                            background:#f5f7fa;
+                            border:1px solid #ddd;
+                            border-radius:8px;
+                            text-align:center;">
+
+                    <h3>{{ attendance_counts[status] }}</h3>
+                    <p>{{ status }}</p>
+
+                </div>
+
+            {% endfor %}
+
+        </div>
+
+        <div class="table-wrap">
+
+            <table>
+
+                <thead>
+                    <tr>
+                        <th>Driver ID</th>
+                        <th>Driver Name</th>
+                        <th>Current Status</th>
+                        <th>Login Time</th>
+                        <th>Duty Start</th>
+                        <th>Duty End</th>
+                        <th>Manage Attendance</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for driver in attendance_rows %}
+
+                    <tr>
+
+                        <td>{{ driver.driver_id }}</td>
+                        <td>{{ driver.username }}</td>
+
+                        <td>
+                            <strong>{{ driver.status }}</strong>
+                        </td>
+
+                        <td>{{ driver.login_time or 'Not recorded' }}</td>
+                        <td>{{ driver.duty_start or 'Not recorded' }}</td>
+                        <td>{{ driver.duty_end or 'Not recorded' }}</td>
+
+                        <td>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin_manage') }}">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="mark_attendance">
+
+                                <input type="hidden"
+                                       name="driver_id"
+                                       value="{{ driver.driver_id }}">
+
+                                <input type="hidden"
+                                       name="attendance_date"
+                                       value="{{ attendance_date }}">
+
+                                <label>Attendance Status</label>
+
+                                <select name="status" required>
+
+                                    {% for status in attendance_statuses %}
+
+                                        <option value="{{ status }}"
+                                            {% if driver.status == status %}
+                                                selected
+                                            {% endif %}>
+
+                                            {{ status }}
+
+                                        </option>
+
+                                    {% endfor %}
+
+                                </select>
+
+                                <label>Admin Remarks</label>
+
+                                <input name="remarks"
+                                       maxlength="500"
+                                       value="{{ driver.remarks }}"
+                                       placeholder="Reason or remarks">
+
+                                <button type="submit">
+                                    Save Attendance
+                                </button>
+
+                            </form>
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="7">
+                            No registered drivers found.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+
+            </table>
+
+        </div>
+
+    </section>
+
+<section class="panel" id="assignment-management">
+        <h2>Bus &amp; Driver Assignment</h2>
+        <p class="muted">
+            Assign registered buses and drivers to routes.
+        </p>
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="action" value="add_assignment">
+
+            <div class="form-grid">
+
+                <div>
+                    <label>Select Bus</label>
+                    <select name="bus_id" required>
+                        <option value="">Choose a bus</option>
+                        {% for bus in buses %}
+                        <option value="{{ bus.id }}">
+                            {{ bus.bus_number }} - {{ bus.status }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Select Driver</label>
+                    <select name="driver_id" required>
+                        <option value="">Choose a driver</option>
+                        {% for driver in drivers %}
+                        <option value="{{ driver.id }}">
+                            {{ driver.username }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Select Route</label>
+                    <select name="route_id" required>
+                        <option value="">Choose a route</option>
+                        {% for route in routes %}
+                        <option value="{{ route.id }}">
+                            {{ route.starting_village }}
+                            to {{ route.destination_village }}
+                            - {{ route.status }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div>
+                    <label>Assignment Status</label>
+                    <select name="status" required>
+                        <option value="Inactive">Inactive</option>
+                        <option value="Active">Active</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <button type="submit">Create Assignment</button>
+        </form>
+
+        <h3>Existing Assignments</h3>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>ID</th>
+                        <th>Bus</th>
+                        <th>Driver</th>
+                        <th>Route</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+                {% for assignment in assignments %}
+                    <tr>
+                        <td>{{ assignment.id }}</td>
+                        <td>{{ assignment.bus_number }}</td>
+                        <td>{{ assignment.driver_name }}</td>
+                        <td>
+                            {{ assignment.starting_village }}
+                            to {{ assignment.destination_village }}
+                        </td>
+                        <td>{{ assignment.status }}</td>
+
+                        <td>
+                            <details>
+                                <summary>Edit Assignment</summary>
+
+                                <form method="POST"
+                                      action="{{ url_for('admin_manage') }}">
+
+                                    <input type="hidden"
+                                           name="csrf_token"
+                                           value="{{ csrf_token() }}">
+
+                                    <input type="hidden"
+                                           name="action"
+                                           value="edit_assignment">
+
+                                    <input type="hidden"
+                                           name="assignment_id"
+                                           value="{{ assignment.id }}">
+
+                                    <label>Bus</label>
+                                    <select name="bus_id" required>
+                                        {% for bus in buses %}
+                                        <option value="{{ bus.id }}"
+                                            {% if bus.id == assignment.bus_id %}
+                                            selected
+                                            {% endif %}>
+                                            {{ bus.bus_number }} - {{ bus.status }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Driver</label>
+                                    <select name="driver_id" required>
+                                        {% for driver in drivers %}
+                                        <option value="{{ driver.id }}"
+                                            {% if driver.id == assignment.driver_id %}
+                                            selected
+                                            {% endif %}>
+                                            {{ driver.username }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Route</label>
+                                    <select name="route_id" required>
+                                        {% for route in routes %}
+                                        <option value="{{ route.id }}"
+                                            {% if route.id == assignment.route_id %}
+                                            selected
+                                            {% endif %}>
+                                            {{ route.starting_village }}
+                                            to {{ route.destination_village }}
+                                            - {{ route.status }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <label>Status</label>
+                                    <select name="status" required>
+                                        {% for status in ["Active", "Inactive"] %}
+                                        <option value="{{ status }}"
+                                            {% if status == assignment.status %}
+                                            selected
+                                            {% endif %}>
+                                            {{ status }}
+                                        </option>
+                                        {% endfor %}
+                                    </select>
+
+                                    <button type="submit">
+                                        Save Changes
+                                    </button>
+                                </form>
+                            </details>
+
+                            <form method="POST"
+                                  action="{{ url_for('admin_manage') }}"
+                                  onsubmit="return confirm('Delete this assignment?');">
+
+                                <input type="hidden"
+                                       name="csrf_token"
+                                       value="{{ csrf_token() }}">
+
+                                <input type="hidden"
+                                       name="action"
+                                       value="delete_assignment">
+
+                                <input type="hidden"
+                                       name="assignment_id"
+                                       value="{{ assignment.id }}">
+
+                                <button type="submit" class="delete">
+                                    Delete
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+
+                {% else %}
+                    <tr>
+                        <td colspan="6">
+                            No assignments created yet.
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="passenger-accounts">
+        <h2>Passenger Accounts</h2>
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th>ID</th><th>Username</th></tr></thead>
+                <tbody>
+                    {% for passenger in passengers %}
+                        <tr><td>{{ passenger.id }}</td><td>{{ passenger.username }}</td></tr>
+                    {% else %}
+                        <tr><td colspan="2">No passenger accounts yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="panel" id="admin-activity">
+        <h2>Admin Activity History</h2>
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr><th>Time</th><th>Admin</th><th>Action</th><th>Details</th></tr>
+                </thead>
+                <tbody>
+                    {% for log in logs %}
+                        <tr>
+                            <td>{{ log.created_at }}</td>
+                            <td>{{ log.admin_username }}</td>
+                            <td>{{ log.action }}</td>
+                            <td>{{ log.details }}</td>
+                        </tr>
+                    {% else %}
+                        <tr><td colspan="4">No admin activity recorded yet.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+
+<section class="panel" id="complaint-management">
+
+    <h2>Bus Complaint Management</h2>
+
+    <p class="muted">
+        Review driver complaints, manage repairs
+        and monitor bus safety.
+    </p>
+
+    <div style="display:grid;
+                grid-template-columns:repeat(auto-fit,minmax(130px,1fr));
+                gap:12px;margin:20px 0;">
+
+        {% for label, count in [
+            ('Total', complaint_counts.total),
+            ('Pending', complaint_counts.pending),
+            ('Under Review', complaint_counts.under_review),
+            ('Under Repair', complaint_counts.under_repair),
+            ('Resolved', complaint_counts.resolved),
+            ('Rejected', complaint_counts.rejected),
+            ('Critical Open', complaint_counts.critical)
+        ] %}
+
+        <div style="background:#f1f5f9;padding:15px;
+                    border-radius:8px;text-align:center;">
+            <p>{{ label }}</p>
+            <h2>{{ count }}</h2>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% for complaint in complaints %}
+
+    <div style="border:1px solid #cbd5e1;
+                border-radius:8px;padding:20px;
+                margin-bottom:15px;">
+
+        <h3>
+            Complaint #{{ complaint.id }}
+            - {{ complaint.category }}
+        </h3>
+
+        <br>
+
+        <div class="form-grid">
+
+            <div>
+                <strong>Driver</strong>
+                <p>{{ complaint.driver_name or 'Unavailable' }}</p>
+            </div>
+
+            <div>
+                <strong>Bus Number</strong>
+                <p>{{ complaint.bus_number or 'Unavailable' }}</p>
+            </div>
+
+            <div>
+                <strong>Bus Status</strong>
+                <p>{{ complaint.bus_status }}</p>
+            </div>
+
+            <div>
+                <strong>Priority</strong>
+
+                {% if complaint.priority == 'Critical' %}
+                    <p style="color:#b91c1c;font-weight:bold;">
+                        CRITICAL
+                    </p>
+                {% else %}
+                    <p>{{ complaint.priority }}</p>
+                {% endif %}
+            </div>
+
+            <div>
+                <strong>Complaint Status</strong>
+                <p>{{ complaint.status }}</p>
+            </div>
+
+            <div>
+                <strong>Reported Time (UTC)</strong>
+                <p>{{ complaint.reported_at }}</p>
+            </div>
+
+        </div>
+
+        <br>
+
+        <strong>Problem Description</strong>
+
+        <p style="background:#f8fafc;padding:12px;
+                  border-radius:6px;white-space:pre-wrap;
+                  overflow-wrap:anywhere;">{{ complaint.description }}</p>
+
+        <br>
+
+        {% if complaint.priority == 'Critical'
+              and complaint.status != 'Resolved' %}
+
+        <p style="background:#fee2e2;color:#991b1b;
+                  padding:12px;border-radius:6px;">
+            SAFETY ALERT: This bus must not return to service
+            until the critical complaint is resolved and
+            the required safety inspection is completed.
+        </p>
+
+        {% endif %}
+
+        {% if complaint.status not in ['Resolved', 'Rejected'] %}
+
+        <form method="POST"
+              action="{{ url_for('admin_manage') }}">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden" name="action"
+                   value="update_complaint">
+
+            <input type="hidden" name="complaint_id"
+                   value="{{ complaint.id }}">
+
+            <br>
+
+            <label>Update Complaint Status</label>
+
+            <select name="status" required>
+
+                {% for status in [
+                    'Pending',
+                    'Under Review',
+                    'Under Repair',
+                    'Resolved',
+                    'Rejected'
+                ] %}
+
+                    {% if not (
+                        complaint.priority == 'Critical'
+                        and status == 'Rejected'
+                    ) and not (
+                        complaint.status == 'Under Repair'
+                        and status not in ['Under Repair', 'Resolved']
+                    ) %}
+
+                    <option value="{{ status }}"
+                        {% if complaint.status == status %}
+                            selected
+                        {% endif %}>
+                        {{ status }}
+                    </option>
+
+                    {% endif %}
+
+                {% endfor %}
+
+            </select>
+
+            <br><br>
+
+            <label>Admin Remarks</label>
+
+            <textarea name="admin_remarks"
+                      rows="4"
+                      minlength="5"
+                      maxlength="2000"
+                      required
+                      style="width:100%;padding:12px;
+                      border:1px solid #ccc;border-radius:6px;"
+                      placeholder="Enter repair details or instructions...">{{ complaint.admin_remarks or '' }}</textarea>
+
+            {% if complaint.priority == 'Critical' or complaint.status == 'Under Repair' %}
+
+            <p style="margin:15px 0;">
+
+                <label>
+                    <input type="checkbox"
+                           name="safety_confirmed"
+                           value="yes"
+                           style="width:auto;">
+
+                    I confirm that the required repairs and
+                    physical safety inspection are completed.
+                    Required when resolving a critical complaint or a bus under repair.
+                </label>
+
+            </p>
+
+            {% endif %}
+
+            <br>
+
+            <button type="submit">
+                Update Complaint
+            </button>
+
+        </form>
+
+        {% else %}
+
+        <div style="background:#f1f5f9;padding:15px;
+                    border-radius:6px;">
+
+            <strong>Complaint Closed</strong>
+
+            <p>Admin Remarks: {{ complaint.admin_remarks }}</p>
+
+            <p>Reviewed By: {{ complaint.reviewed_by or '-' }}</p>
+
+            <p>Last Updated (UTC): {{ complaint.updated_at }}</p>
+
+            <p>Resolved At (UTC): {{ complaint.resolved_at or '-' }}</p>
+
+        </div>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+    <p>No driver complaints received yet.</p>
+
+    {% endfor %}
+
+</section>
+
+
+<section class="panel" id="leave-management">
+
+    <h2>Driver Leave Management</h2>
+
+    <p>Review and manage driver leave applications.</p>
+
+    <div style="display:flex;gap:15px;flex-wrap:wrap;margin:20px 0;">
+
+        {% for label, count, color in [
+            ('Total Requests', leave_counts.total, '#174a7e'),
+            ('Pending', leave_counts.pending, '#b45309'),
+            ('Approved', leave_counts.approved, '#15803d'),
+            ('Rejected', leave_counts.rejected, '#b91c1c')
+        ] %}
+
+        <div style="flex:1;min-width:130px;padding:20px;border:1px solid #ddd;border-radius:8px;text-align:center;">
+            <h2 class="stat-color-{{ color[1:] }}">{{ count }}</h2>
+            <p>{{ label }}</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    {% for leave in leave_requests %}
+
+    <div style="border:1px solid #ddd;border-radius:8px;padding:20px;margin:15px 0;">
+
+        <h3>Leave Request #{{ leave.id }}</h3>
+
+        <p><strong>Driver:</strong> {{ leave.driver_name }}</p>
+        <p><strong>From Date:</strong> {{ leave.from_date }}</p>
+        <p><strong>To Date:</strong> {{ leave.to_date }}</p>
+        <p><strong>Reason:</strong> {{ leave.reason }}</p>
+        <p><strong>Requested At (UTC):</strong> {{ leave.requested_at }}</p>
+
+        <p>
+            <strong>Status:</strong>
+
+            {% if leave.status == 'Approved' %}
+                <strong style="color:green;">Approved</strong>
+            {% elif leave.status == 'Rejected' %}
+                <strong style="color:red;">Rejected</strong>
+            {% else %}
+                <strong style="color:#b45309;">Pending</strong>
+            {% endif %}
+        </p>
+
+        {% if leave.status == 'Pending' %}
+
+        <form method="POST" action="{{ url_for('admin_manage') }}">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden" name="action"
+                   value="review_leave">
+
+            <input type="hidden" name="leave_id"
+                   value="{{ leave.id }}">
+
+            <label>Admin Remarks</label>
+
+            <textarea name="admin_remarks"
+                      rows="3"
+                      minlength="5"
+                      maxlength="1000"
+                      required
+                      placeholder="Enter your decision remarks..."
+                      style="width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;margin:10px 0;"></textarea>
+
+            <div style="display:flex;gap:12px;flex-wrap:wrap;">
+
+                <button type="submit"
+                        name="status"
+                        value="Approved"
+                        style="background:#15803d;color:white;padding:12px 20px;border:0;border-radius:6px;cursor:pointer;">
+                    Approve Leave
+                </button>
+
+                <button type="submit"
+                        name="status"
+                        value="Rejected"
+                        style="background:#b91c1c;color:white;padding:12px 20px;border:0;border-radius:6px;cursor:pointer;">
+                    Reject Leave
+                </button>
+
+            </div>
+
+        </form>
+
+        {% else %}
+
+            <p><strong>Admin Remarks:</strong> {{ leave.admin_remarks }}</p>
+            <p><strong>Reviewed By:</strong> {{ leave.reviewed_by }}</p>
+            <p><strong>Reviewed At (UTC):</strong> {{ leave.reviewed_at }}</p>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+        <p>No driver leave requests available.</p>
+
+    {% endfor %}
+
+</section>
+
+
+
+<section class="panel" id="schedule-management">
+
+    <h2>Bus Schedule Management</h2>
+
+    <p>Manage bus departure times, arrival times and operating days. All timings are in IST.</p>
+
+    <div style="display:flex;gap:15px;flex-wrap:wrap;margin:20px 0;">
+
+        {% for label, count, color in [
+            ('Total Schedules', schedule_counts.total, '#174a7e'),
+            ('Active', schedule_counts.active, '#15803d'),
+            ('Inactive', schedule_counts.inactive, '#b45309'),
+            ('Cancelled', schedule_counts.cancelled, '#b91c1c')
+        ] %}
+
+        <div style="flex:1;min-width:120px;padding:20px;border:1px solid #ddd;border-radius:8px;text-align:center;">
+            <h2 class="stat-color-{{ color[1:] }}">{{ count }}</h2>
+            <p>{{ label }}</p>
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h3>Create New Schedule</h3>
+
+    {% if schedule_assignments %}
+
+    <form method="POST" action="{{ url_for('admin_manage') }}">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <input type="hidden" name="action"
+               value="add_schedule">
+
+        <div class="form-grid">
+
+            <div>
+                <label>Bus and Driver Assignment</label>
+
+                <select name="assignment_id" required>
+
+                    {% for assignment in schedule_assignments %}
+
+                    <option value="{{ assignment.id }}">
+                        {{ assignment.bus_number }} -
+                        {{ assignment.driver_name }} -
+                        {{ assignment.starting_village }} to
+                        {{ assignment.destination_village }}
+                        (Bus: {{ assignment.bus_status }},
+                        Assignment: {{ assignment.assignment_status }},
+                        Route: {{ assignment.route_status }})
+                    </option>
+
+                    {% endfor %}
+
+                </select>
+            </div>
+
+            <div>
+                <label>Departure Time</label>
+                <input type="time" name="departure_time" required>
+            </div>
+
+            <div>
+                <label>Arrival Time</label>
+                <input type="time" name="arrival_time" required>
+            </div>
+
+            <div>
+                <label>Schedule Status</label>
+                <select name="status">
+                    <option value="Inactive">Inactive</option>
+                    <option value="Active">Active</option>
+                </select>
+            </div>
+
+        </div>
+
+        <h4 style="margin:15px 0;">Operating Days</h4>
+
+        <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+
+            {% for day in operating_days %}
+
+            <label>
+                <input type="checkbox"
+                       name="operating_days"
+                       value="{{ day }}">
+                {{ day }}
+            </label>
+
+            {% endfor %}
+
+        </div>
+
+        <button type="submit">Create Schedule</button>
+
+    </form>
+
+    {% else %}
+
+        <p>Create a bus and driver assignment first.</p>
+
+    {% endif %}
+
+    <hr style="margin:25px 0;">
+
+    <h3>Existing Bus Timetable</h3>
+
+    {% for schedule in schedules %}
+
+    <div style="border:1px solid #ddd;border-radius:8px;padding:20px;margin:15px 0;">
+
+        <h3>Schedule #{{ schedule.id }}</h3>
+
+        <p><strong>Bus:</strong> {{ schedule.bus_number }}</p>
+
+        <p><strong>Driver:</strong> {{ schedule.driver_name }}</p>
+
+        <p>
+            <strong>Route:</strong>
+            {{ schedule.starting_village }} to
+            {{ schedule.destination_village }}
+        </p>
+
+        <p>
+            <strong>Timings:</strong>
+            {{ schedule.departure_time }} -
+            {{ schedule.arrival_time }} IST
+        </p>
+
+        <p>
+            <strong>Operating Days:</strong>
+            {{ schedule.operating_days.replace(',', ', ') }}
+        </p>
+
+        <p><strong>Schedule Status:</strong> {{ schedule.status }}</p>
+        <p><strong>Bus Status:</strong> {{ schedule.bus_status }}</p>
+        <p><strong>Assignment Status:</strong> {{ schedule.assignment_status }}</p>
+        <p><strong>Route Status:</strong> {{ schedule.route_status }}</p>
+
+        {% if schedule.bus_status != 'Active'
+           or schedule.assignment_status != 'Active'
+           or schedule.route_status != 'Active' %}
+
+            <p style="color:#b91c1c;">
+                Bus service currently unavailable.
+            </p>
+
+        {% endif %}
+
+        <details style="margin-top:15px;">
+
+            <summary style="cursor:pointer;">Edit Schedule</summary>
+
+            <form method="POST" action="{{ url_for('admin_manage') }}">
+
+                <input type="hidden" name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden" name="action"
+                       value="edit_schedule">
+
+                <input type="hidden" name="schedule_id"
+                       value="{{ schedule.id }}">
+
+                <div class="form-grid">
+
+                    <div>
+                        <label>Assignment</label>
+
+                        <select name="assignment_id" required>
+
+                            {% for assignment in schedule_assignments %}
+
+                            <option value="{{ assignment.id }}"
+                                {% if assignment.id == schedule.assignment_id %}
+                                    selected
+                                {% endif %}>
+
+                                {{ assignment.bus_number }} -
+                                {{ assignment.driver_name }} -
+                                {{ assignment.starting_village }} to
+                                {{ assignment.destination_village }}
+
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                    <div>
+                        <label>Departure Time</label>
+                        <input type="time"
+                               name="departure_time"
+                               value="{{ schedule.departure_time }}"
+                               required>
+                    </div>
+
+                    <div>
+                        <label>Arrival Time</label>
+                        <input type="time"
+                               name="arrival_time"
+                               value="{{ schedule.arrival_time }}"
+                               required>
+                    </div>
+
+                    <div>
+                        <label>Status</label>
+
+                        <select name="status">
+
+                            {% for status in ['Active', 'Inactive', 'Cancelled'] %}
+
+                            <option value="{{ status }}"
+                                {% if schedule.status == status %}
+                                    selected
+                                {% endif %}>
+                                {{ status }}
+                            </option>
+
+                            {% endfor %}
+
+                        </select>
+                    </div>
+
+                </div>
+
+                <h4 style="margin:15px 0;">Operating Days</h4>
+
+                <div style="display:flex;gap:15px;flex-wrap:wrap;margin-bottom:20px;">
+
+                    {% for day in operating_days %}
+
+                    <label>
+                        <input type="checkbox"
+                               name="operating_days"
+                               value="{{ day }}"
+                               {% if day in schedule.operating_days.split(',') %}
+                                   checked
+                               {% endif %}>
+                        {{ day }}
+                    </label>
+
+                    {% endfor %}
+
+                </div>
+
+                <button type="submit">Save Schedule</button>
+
+            </form>
+
+        </details>
+
+        {% if schedule.status != 'Cancelled' %}
+
+        <form method="POST"
+              action="{{ url_for('admin_manage') }}"
+              style="margin-top:15px;"
+              onsubmit="return confirm('Cancel this bus schedule?');">
+
+            <input type="hidden" name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden" name="action"
+                   value="cancel_schedule">
+
+            <input type="hidden" name="schedule_id"
+                   value="{{ schedule.id }}">
+
+            <button type="submit"
+                    style="background:#b91c1c;color:white;">
+                Cancel Schedule
+            </button>
+
+        </form>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+        <p>No bus schedules created yet.</p>
+
+    {% endfor %}
+
+</section>
+
+
+
+<section class="panel" id="admin-trip-monitoring">
+
+    <h2>Bus Trip Monitoring</h2>
+
+    <p>
+        Monitor ongoing journeys, completed trips,
+        interruptions and actual bus timings.
+    </p>
+
+    <form method="GET"
+          action="{{ url_for('admin_dashboard') }}#admin-trip-monitoring"
+          style="margin:20px 0;">
+
+        <label>Select Trip Date</label>
+
+        <input type="date"
+               name="trip_date"
+               value="{{ selected_trip_date }}"
+               required>
+
+        <button type="submit">View Trips</button>
+
+        <a href="{{ url_for('admin_dashboard') }}#admin-trip-monitoring">
+            Today
+        </a>
+
+    </form>
+
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin:20px 0;">
+
+        {% for label, count, color in [
+            ('Total Recorded', admin_trip_counts.total, '#174a7e'),
+            ('Scheduled', admin_trip_counts.scheduled, '#64748b'),
+            ('In Transit', admin_trip_counts.ongoing, '#2563eb'),
+            ('Completed', admin_trip_counts.completed, '#15803d'),
+            ('Interrupted', admin_trip_counts.interrupted, '#b91c1c'),
+            ('Cancelled', admin_trip_counts.cancelled, '#b45309')
+        ] %}
+
+        <div style="flex:1;min-width:120px;border:1px solid #ddd;border-radius:8px;padding:20px;text-align:center;">
+
+            <h2 class="stat-color-{{ color[1:] }}">
+                {{ count }}
+            </h2>
+
+            <p>{{ label }}</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h3>Currently Running Buses</h3>
+
+    <p>
+        Ongoing journeys across all dates:
+        {{ admin_ongoing_trips|length }}
+    </p>
+
+    {% for trip in admin_ongoing_trips %}
+
+    <div style="border:2px solid #2563eb;border-radius:8px;padding:20px;margin:15px 0;">
+
+        <h3>
+            Bus {{ trip.bus_number }}
+            - Trip #{{ trip.id }}
+        </h3>
+
+        <p style="color:#2563eb;">
+            <strong>In Transit</strong>
+        </p>
+
+        <p>
+            <strong>Driver:</strong>
+            {{ trip.driver_name }}
+        </p>
+
+        <p>
+            <strong>Route:</strong>
+            {{ trip.starting_village }} to
+            {{ trip.destination_village }}
+        </p>
+
+        <p>
+            <strong>Trip Date:</strong>
+            {{ trip.trip_date }}
+        </p>
+
+        <p>
+            <strong>Planned Departure:</strong>
+            {{ trip.planned_departure }}
+        </p>
+
+        <p>
+            <strong>Actual Departure:</strong>
+            {{ trip.actual_departure or '-' }}
+        </p>
+
+        <p>
+            <strong>Expected Arrival:</strong>
+            {{ trip.planned_arrival }}
+        </p>
+
+        <p>
+            <strong>Current Bus Status:</strong>
+            {{ trip.bus_status }}
+        </p>
+
+        {% if trip.bus_status != 'Active' %}
+
+            <p style="color:#b91c1c;">
+                <strong>
+                    Warning: This ongoing bus has a service restriction.
+                    Contact the driver when safely stopped.
+                </strong>
+            </p>
+
+        {% endif %}
+
+    </div>
+
+    {% else %}
+
+        <p>No buses are currently recorded as in transit.</p>
+
+    {% endfor %}
+
+    <hr style="margin:25px 0;">
+
+    <h3>Daily Trip Records</h3>
+
+    <p>Selected Date: {{ selected_trip_date }}</p>
+
+    <p>All planned and actual journey timings are in IST.</p>
+
+    <div class="table-wrap" style="overflow-x:auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Trip ID</th>
+                    <th>Bus</th>
+                    <th>Driver</th>
+                    <th>Route</th>
+                    <th>Planned Departure</th>
+                    <th>Actual Departure</th>
+                    <th>Planned Arrival</th>
+                    <th>Actual Arrival</th>
+                    <th>Trip Status</th>
+                    <th>Bus Status</th>
+                    <th>Remarks</th>
+<th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for trip in admin_trips %}
+
+                <tr>
+
+                    <td>{{ trip.id }}</td>
+
+                    <td>{{ trip.bus_number }}</td>
+
+                    <td>{{ trip.driver_name }}</td>
+
+                    <td>
+                        {{ trip.starting_village }} to
+                        {{ trip.destination_village }}
+                    </td>
+
+                    <td>{{ trip.planned_departure }}</td>
+
+                    <td>{{ trip.actual_departure or '-' }}</td>
+
+                    <td>{{ trip.planned_arrival }}</td>
+
+                    <td>{{ trip.actual_arrival or '-' }}</td>
+
+                    <td>
+
+                        {% if trip.status == 'Completed' %}
+
+                            <strong style="color:#15803d;">
+                                Completed
+                            </strong>
+
+                        {% elif trip.status == 'In Transit' %}
+
+                            <strong style="color:#2563eb;">
+                                In Transit
+                            </strong>
+
+                        {% elif trip.status == 'Interrupted' %}
+
+                            <strong style="color:#b91c1c;">
+                                Interrupted
+                            </strong>
+
+                        {% else %}
+
+                            {{ trip.status }}
+
+                        {% endif %}
+
+                    </td>
+
+                    <td>{{ trip.bus_status }}</td>
+
+                    
+    <td>
+
+        {{ trip.remarks or '-' }}
+
+        <details class="trip-performance-details"
+                 style="margin-top:10px;">
+
+            <summary style="cursor:pointer;">
+                Journey Performance
+            </summary>
+
+            <p>
+                <strong>Departure:</strong>
+
+                {{ trip.trip_date | trip_delay(
+                    trip.planned_departure,
+                    trip.actual_departure
+                ) }}
+            </p>
+
+            <p>
+                <strong>Arrival:</strong>
+
+                {{ trip.trip_date | trip_delay(
+                    trip.planned_arrival,
+                    trip.actual_arrival
+                ) }}
+            </p>
+
+            <p>
+                <strong>Planned Duration:</strong>
+
+                {{ trip.planned_departure |
+                    planned_duration(trip.planned_arrival) }}
+            </p>
+
+            <p>
+                <strong>Actual Duration:</strong>
+
+                {% if trip.actual_departure and trip.actual_arrival %}
+
+                    {{ trip.actual_departure |
+                        trip_duration(trip.actual_arrival) }}
+
+                {% elif trip.status == 'In Transit' %}
+
+                    {{ trip.actual_departure | trip_duration }}
+
+                    (Ongoing)
+
+                {% else %}
+
+                    Not available
+
+                {% endif %}
+            </p>
+
+        </details>
+
+    </td>
+    
+
+                
+    <td>
+
+        {% if trip.status == 'Cancelled'
+              and trip.trip_date >= current_trip_date %}
+
+        <details class="daily-trip-restoration">
+
+            <summary style="color:#15803d;cursor:pointer;">
+                Restore Journey
+            </summary>
+
+            <form method="POST"
+                  action="{{ url_for('admin_manage') }}"
+                  onsubmit="return confirm('Restore this cancelled journey?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="restore_daily_trip">
+
+                <input type="hidden"
+                       name="trip_id"
+                       value="{{ trip.id }}">
+
+                <p>
+                    <strong>Bus:</strong>
+                    {{ trip.bus_number }}
+                </p>
+
+                <p>
+                    <strong>Journey Date:</strong>
+                    {{ trip.trip_date }}
+                </p>
+
+                <p>
+                    <strong>Cancellation Reason:</strong>
+                    {{ trip.remarks or '-' }}
+                </p>
+
+                <label>Restoration Reason</label>
+
+                <textarea name="reason"
+                          minlength="5"
+                          maxlength="1000"
+                          required
+                          placeholder="Explain why this journey should be restored"></textarea>
+
+                <p>
+                    The system will verify bus safety,
+                    driver availability and scheduled timings
+                    before restoring this journey.
+                </p>
+
+                <button type="submit"
+                        style="background:#15803d;color:white;margin-top:10px;">
+                    Confirm Restoration
+                </button>
+
+            </form>
+
+        </details>
+
+        {% elif trip.status == 'Cancelled' %}
+
+            Past journey
+
+        {% else %}
+
+            No restoration required
+
+        {% endif %}
+
+    </td>
+
+</tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="12">
+                        No recorded trips for this date.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <p style="margin-top:15px;color:#64748b;">
+        Refresh this page to retrieve the latest journey status.
+        Live GPS tracking is not yet available.
+    </p>
+
+    <button type="button"
+            onclick="window.location.reload();">
+        Refresh Trip Status
+    </button>
+
+</section>
+
+
+
+<section class="panel" id="scheduled-journey-monitoring">
+
+    <h2>Scheduled Service Monitoring</h2>
+
+    <p>
+        Monitor scheduled journeys that do not yet
+        have a recorded trip.
+    </p>
+
+    <form method="GET"
+          action="{{ url_for('admin_dashboard') }}#scheduled-journey-monitoring"
+          style="margin:20px 0;">
+
+        <label>Select Journey Date</label>
+
+        <input type="date"
+               name="trip_date"
+               value="{{ selected_trip_date }}"
+               required>
+
+        <button type="submit">View Journeys</button>
+
+        <a href="{{ url_for('admin_dashboard') }}#scheduled-journey-monitoring">
+            Today
+        </a>
+
+    </form>
+
+    <div style="display:flex;gap:15px;flex-wrap:wrap;margin:20px 0;">
+
+        {% for label, count, color in [
+            ('Upcoming', journey_counts.upcoming, '#15803d'),
+            ('Awaiting Departure', journey_counts.awaiting, '#b45309'),
+            ('Missed / No Record', journey_counts.missed, '#b91c1c'),
+            ('Unavailable', journey_counts.unavailable, '#64748b')
+        ] %}
+
+        <div style="flex:1;min-width:140px;border:1px solid #ddd;border-radius:8px;padding:20px;text-align:center;">
+
+            <h2 class="stat-color-{{ color[1:] }}">
+                {{ count }}
+            </h2>
+
+            <p>{{ label }}</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h3>Unstarted Scheduled Journeys</h3>
+
+    <p>Selected Date: {{ selected_trip_date }}</p>
+
+    {% if selected_trip_date < current_trip_date %}
+
+        <p style="color:#b45309;">
+            Historical results use the current timetable.
+            Missing records do not prove that a journey
+            failed to operate.
+        </p>
+
+    {% endif %}
+
+    <div class="table-wrap" style="overflow-x:auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Schedule ID</th>
+                    <th>Bus Number</th>
+                    <th>Driver</th>
+                    <th>Starting Village</th>
+                    <th>Destination</th>
+                    <th>Departure</th>
+                    <th>Arrival</th>
+                    <th>Bus Status</th>
+                    <th>Journey Status</th>
+<th>Actions</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for journey in unstarted_journeys %}
+
+                <tr>
+
+                    <td>{{ journey.id }}</td>
+
+                    <td>{{ journey.bus_number }}</td>
+
+                    <td>{{ journey.driver_name }}</td>
+
+                    <td>{{ journey.starting_village }}</td>
+
+                    <td>{{ journey.destination_village }}</td>
+
+                    <td>{{ journey.departure_time }}</td>
+
+                    <td>{{ journey.arrival_time }}</td>
+
+                    <td>{{ journey.bus_status }}</td>
+
+                    <td>
+
+                        {% if journey.status_group == 'upcoming' %}
+
+                            <strong style="color:#15803d;">
+                                {{ journey.journey_status }}
+                            </strong>
+
+                        {% elif journey.status_group == 'awaiting' %}
+
+                            <strong style="color:#b45309;">
+                                {{ journey.journey_status }}
+                            </strong>
+
+                        {% elif journey.status_group == 'missed' %}
+
+                            <strong style="color:#b91c1c;">
+                                {{ journey.journey_status }}
+                            </strong>
+
+                        {% else %}
+
+                            <strong style="color:#64748b;">
+                                {{ journey.journey_status }}
+                            </strong>
+
+                        {% endif %}
+
+                    </td>
+
+                
+    <td>
+
+        {% if selected_trip_date >= current_trip_date %}
+
+        <details class="daily-trip-cancellation">
+
+            <summary style="color:#b91c1c;cursor:pointer;">
+                Cancel Journey
+            </summary>
+
+            <form method="POST"
+                  action="{{ url_for('admin_manage') }}"
+                  onsubmit="return confirm('Cancel this journey for the selected date only?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="cancel_daily_trip">
+
+                <input type="hidden"
+                       name="schedule_id"
+                       value="{{ journey.id }}">
+
+                <input type="hidden"
+                       name="trip_date"
+                       value="{{ selected_trip_date }}">
+
+                <p>
+                    <strong>Bus:</strong>
+                    {{ journey.bus_number }}
+                </p>
+
+                <p>
+                    <strong>Date:</strong>
+                    {{ selected_trip_date }}
+                </p>
+
+                <label>Cancellation Reason</label>
+
+                <textarea name="reason"
+                          minlength="5"
+                          maxlength="1000"
+                          required
+                          placeholder="Enter cancellation reason"></textarea>
+
+                <p>
+                    Only this day's journey will be cancelled.
+                    The recurring timetable will remain unchanged.
+                </p>
+
+                <button type="submit"
+                        style="background:#b91c1c;color:white;margin-top:10px;">
+                    Confirm Cancellation
+                </button>
+
+            </form>
+
+        </details>
+
+        {% else %}
+
+            Past journey
+
+        {% endif %}
+
+    </td>
+
+</tr>
+
+                {% else %}
+
+                <tr>
+
+                    <td colspan="10">
+                        No unstarted scheduled journeys
+                        for the selected date.
+                    </td>
+
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    <div style="margin:20px 0;padding:15px;border:1px solid #ddd;border-radius:8px;">
+
+        <h3>Journey Status Information</h3>
+
+        <p>
+            <strong style="color:#15803d;">Upcoming:</strong>
+            Scheduled departure time has not arrived.
+        </p>
+
+        <p>
+            <strong style="color:#b45309;">Awaiting Departure:</strong>
+            Departure time has passed without a recorded start.
+        </p>
+
+        <p>
+            <strong style="color:#b91c1c;">Missed Departure:</strong>
+            Planned arrival time has passed without a recorded start.
+        </p>
+
+        <p>
+            <strong style="color:#64748b;">Unavailable:</strong>
+            Current bus, driver leave, route, assignment
+            or safety restrictions affect the service.
+        </p>
+
+    </div>
+
+    <p>All timings are in IST.</p>
+
+    <button type="button"
+            onclick="window.location.reload();">
+        Refresh Journey Status
+    </button>
+
+</section>
+
+
+
+<section class="panel" id="admin-live-fleet">
+
+    <h2>Live Fleet Monitoring</h2>
+
+    <p>
+        Monitor active bus journeys and their
+        latest reported GPS locations.
+    </p>
+
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:15px;margin:20px 0;">
+
+        <div style="background:#f1f5f9;padding:18px;border-radius:8px;">
+            <p>Ongoing Journeys</p>
+            <h2 id="fleet-ongoing">-</h2>
+        </div>
+
+        <div style="background:#f0fdf4;padding:18px;border-radius:8px;">
+            <p>Live GPS</p>
+            <h2 id="fleet-live" style="color:#15803d;">-</h2>
+        </div>
+
+        <div style="background:#fffbeb;padding:18px;border-radius:8px;">
+            <p>Outdated GPS</p>
+            <h2 id="fleet-outdated" style="color:#b45309;">-</h2>
+        </div>
+
+        <div style="background:#fef2f2;padding:18px;border-radius:8px;">
+            <p>GPS Unavailable</p>
+            <h2 id="fleet-unavailable" style="color:#b91c1c;">-</h2>
+        </div>
+
+    </div>
+
+    <button type="button" id="fleet-refresh">
+        Refresh Fleet
+    </button>
+
+    <button type="button" id="fleet-fit">
+        Show All Live Buses
+    </button>
+
+    <p id="fleet-message" aria-live="polite">
+        Loading fleet information...
+    </p>
+
+    <div id="admin-fleet-map"
+         style="height:450px;width:100%;border-radius:10px;background:#e2e8f0;margin:15px 0;">
+    </div>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+
+                <tr>
+                    <th>Bus Number</th>
+                    <th>Driver</th>
+                    <th>Route</th>
+                    <th>Bus Condition</th>
+                    <th>GPS Status</th>
+                    <th>Speed</th>
+                    <th>Accuracy</th>
+                    <th>Last Update</th>
+                    <th>Action</th>
+                </tr>
+
+            </thead>
+
+            <tbody id="fleet-table"></tbody>
+
+        </table>
+
+    </div>
+
+    <p id="fleet-updated"></p>
+
+    <p>
+        Automatically refreshes every 10 seconds.
+        Locations older than 60 seconds are hidden.
+    </p>
+
+</section>
+
+</main>
+
+<script>
+
+    let fleetMap = null;
+    let fleetMarkers = new Map();
+    let fleetLoading = false;
+    let fleetFirstView = true;
+    let fleetGeneration = 0;
+
+    function fleetText(id, value) {
+
+        document.getElementById(id).textContent = value;
+
+    }
+
+    function initialiseFleetMap() {
+
+        if (fleetMap) return;
+
+        if (typeof L === "undefined") {
+
+            fleetText(
+                "admin-fleet-map",
+                "Map unavailable. Check your internet connection."
+            );
+
+            return;
+
+        }
+
+        fleetMap = L.map("admin-fleet-map").setView(
+            [20.5937, 78.9629],
+            5
+        );
+
+        L.tileLayer(
+            "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+            {
+                maxZoom: 19,
+                attribution:
+                    '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }
+        ).addTo(fleetMap);
+
+    }
+
+    function fitFleetMap() {
+
+        if (!fleetMap || !fleetMarkers.size) return;
+
+        const positions = Array.from(
+            fleetMarkers.values()
+        ).map(marker => marker.getLatLng());
+
+        fleetMap.fitBounds(
+            L.latLngBounds(positions),
+            {
+                padding: [40, 40],
+                maxZoom: 15
+            }
+        );
+
+    }
+
+    function clearFleetMarkers() {
+
+        if (fleetMap) {
+
+            for (const marker of fleetMarkers.values()) {
+
+                fleetMap.removeLayer(marker);
+
+            }
+
+        }
+
+        fleetMarkers.clear();
+        fleetFirstView = true;
+
+    }
+
+    function fleetTime(value) {
+
+        if (!value) return "-";
+
+        return new Date(value).toLocaleString(
+            "en-IN",
+            { timeZone: "Asia/Kolkata" }
+        );
+
+    }
+
+    function renderFleet(data) {
+
+        fleetText("fleet-ongoing", data.counts.ongoing);
+        fleetText("fleet-live", data.counts.live);
+        fleetText("fleet-outdated", data.counts.outdated);
+        fleetText("fleet-unavailable", data.counts.unavailable);
+
+        const table = document.getElementById(
+            "fleet-table"
+        );
+
+        table.textContent = "";
+
+        const activeMarkers = new Set();
+
+        for (const bus of data.fleet) {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                bus.bus_number,
+                bus.driver_name,
+                bus.starting_village + " to " +
+                    bus.destination_village,
+                bus.bus_status,
+                bus.tracking_status,
+                bus.speed_kmh == null
+                    ? "-"
+                    : bus.speed_kmh + " km/h",
+                bus.accuracy == null
+                    ? "-"
+                    : Math.round(bus.accuracy) + " m",
+                fleetTime(bus.updated_at)
+            ];
+
+            for (const value of values) {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+
+            }
+
+            const action = document.createElement("td");
+
+            if (bus.location_available && fleetMap) {
+
+                const position = [
+                    bus.latitude,
+                    bus.longitude
+                ];
+
+                activeMarkers.add(bus.trip_id);
+
+                let marker = fleetMarkers.get(
+                    bus.trip_id
+                );
+
+                if (!marker) {
+
+                    marker = L.marker(position)
+                        .addTo(fleetMap);
+
+                    fleetMarkers.set(
+                        bus.trip_id,
+                        marker
+                    );
+
+                } else {
+
+                    marker.setLatLng(position);
+
+                }
+
+                const popup = document.createElement("div");
+
+                const title = document.createElement("strong");
+
+                title.textContent =
+                    "Bus " + bus.bus_number;
+
+                const driver = document.createElement("p");
+
+                driver.textContent =
+                    "Driver: " + bus.driver_name;
+
+                const route = document.createElement("p");
+
+                route.textContent =
+                    bus.starting_village + " to " +
+                    bus.destination_village;
+
+                popup.append(title, driver, route);
+
+                marker.bindPopup(popup);
+
+                const button = document.createElement(
+                    "button"
+                );
+
+                button.type = "button";
+                button.textContent = "Locate Bus";
+
+                button.addEventListener(
+                    "click",
+                    function() {
+
+                        const current = fleetMarkers.get(
+                            bus.trip_id
+                        );
+
+                        if (!current) return;
+
+                        fleetMap.setView(
+                            current.getLatLng(),
+                            16
+                        );
+
+                        current.openPopup();
+
+                        document.getElementById(
+                            "admin-fleet-map"
+                        ).scrollIntoView({
+                            behavior: "smooth"
+                        });
+
+                    }
+                );
+
+                action.appendChild(button);
+
+            } else {
+
+                action.textContent = "Unavailable";
+
+            }
+
+            row.appendChild(action);
+            table.appendChild(row);
+
+        }
+
+        for (const [id, marker] of fleetMarkers) {
+
+            if (!activeMarkers.has(id)) {
+
+                fleetMap.removeLayer(marker);
+                fleetMarkers.delete(id);
+
+            }
+
+        }
+
+        if (!data.fleet.length) {
+
+            const row = document.createElement("tr");
+            const cell = document.createElement("td");
+
+            cell.colSpan = 9;
+            cell.textContent = "No ongoing bus journeys.";
+
+            row.appendChild(cell);
+            table.appendChild(row);
+
+        }
+
+        if (fleetFirstView && fleetMarkers.size) {
+
+            fitFleetMap();
+            fleetFirstView = false;
+
+        }
+
+        fleetText(
+            "fleet-message",
+            data.counts.live + " bus location(s) available."
+        );
+
+        fleetText(
+            "fleet-updated",
+            "Last refreshed: " +
+            fleetTime(data.last_updated) + " IST"
+        );
+
+    }
+
+    async function refreshFleet() {
+
+        if (fleetLoading || document.hidden) return;
+
+        fleetLoading = true;
+
+        const generation = fleetGeneration;
+
+        initialiseFleetMap();
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('admin_live_fleet') }}",
+                {
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(8000)
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error("Fleet request failed.");
+
+            }
+
+            const data = await response.json();
+
+            if (generation !== fleetGeneration) return;
+
+            renderFleet(data);
+
+        } catch (error) {
+
+            if (generation !== fleetGeneration) return;
+
+            clearFleetMarkers();
+
+            document.getElementById(
+                "fleet-table"
+            ).textContent = "";
+
+            for (const id of [
+                "fleet-ongoing",
+                "fleet-live",
+                "fleet-outdated",
+                "fleet-unavailable"
+            ]) {
+
+                fleetText(id, "-");
+
+            }
+
+            fleetText(
+                "fleet-message",
+                "Unable to retrieve current fleet information."
+            );
+
+            fleetText("fleet-updated", "");
+
+        } finally {
+
+            fleetLoading = false;
+
+        }
+
+    }
+
+    document.getElementById(
+        "fleet-refresh"
+    ).addEventListener(
+        "click",
+        refreshFleet
+    );
+
+    document.getElementById(
+        "fleet-fit"
+    ).addEventListener(
+        "click",
+        fitFleetMap
+    );
+
+    document.addEventListener(
+        "visibilitychange",
+        function() {
+
+            if (document.hidden) {
+
+                ++fleetGeneration;
+                clearFleetMarkers();
+
+                document.getElementById(
+                    "fleet-table"
+                ).textContent = "";
+
+                fleetText(
+                    "fleet-message",
+                    "Monitoring paused."
+                );
+
+            } else {
+
+                refreshFleet();
+
+            }
+
+        }
+    );
+
+    refreshFleet();
+
+    setInterval(refreshFleet, 10000);
+
+</script>
+
+
+<footer class="rbc-footer">
+    <strong>RuralBusConnect</strong>
+    <p>Connecting Villages. Connecting People.</p>
+</footer>
+
+<button type="button"
+        id="rbc-back-top"
+        aria-label="Back to top"
+        title="Back to top">
+    &#8593;
+</button>
+
+<script>
+    document.getElementById("rbc-back-top")
+        .addEventListener("click", function() {
+            window.scrollTo({
+                top: 0,
+                behavior: "auto"
+            });
+        });
+</script>
+
+</body>
+</html>

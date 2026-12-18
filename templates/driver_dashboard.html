@@ -1,0 +1,1818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Driver Dashboard | RuralBusConnect</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            background: #f1f5f9;
+            color: #263238;
+        }
+
+        header {
+            background: #123b52;
+            color: white;
+            padding: 20px 5%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        header h2 {
+            margin: 0;
+        }
+
+        .logout {
+            background: #dc2626;
+            color: white;
+            padding: 10px 18px;
+            border-radius: 6px;
+            text-decoration: none;
+        }
+
+        main {
+            max-width: 1200px;
+            margin: auto;
+            padding: 25px;
+        }
+
+        .panel {
+            background: white;
+            border-radius: 12px;
+            padding: 22px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px #0000000d;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns:
+                repeat(auto-fit, minmax(210px, 1fr));
+            gap: 15px;
+        }
+
+        .info {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 18px;
+        }
+
+        .info p {
+            color: #64748b;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 7px 12px;
+            border-radius: 6px;
+            background: #e2e8f0;
+            font-weight: bold;
+        }
+
+        .active, .present {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .inactive, .absent {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .maintenance, .on-leave {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .table-wrap {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        th {
+            background: #f1f5f9;
+        }
+
+        button {
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            margin: 5px;
+        }
+
+        button:disabled {
+            background: #e2e8f0;
+            color: #64748b;
+            cursor: not-allowed;
+        }
+
+        .muted {
+            color: #64748b;
+        }
+    </style>
+
+<link rel="stylesheet"
+      href="{{ url_for('static', filename='ruralbus_design.css') }}">
+
+</head>
+
+<body class="driver-page travel-dashboard">
+
+<header>
+    <h2>RuralBusConnect</h2>
+    <form method="POST" action="{{ url_for('logout') }}" style="display:inline; margin:0;"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="logout" style="cursor:pointer;">Logout</button></form>
+</header>
+<nav class="rbc-navigation travel-navigation" aria-label="Dashboard navigation"><a href="#driver-overview">Overview</a>
+<a href="#duty-management">My Duty</a>
+<a href="#assigned-buses">Assigned Buses</a>
+<a href="#driver-timetable">Timetable</a>
+<a href="#trip-management">My Journeys</a>
+<a href="#driver-gps">GPS Sharing</a>
+<a href="#bus-complaints">Report Problem</a>
+<a href="#driver-leave">Apply for Leave</a>
+<a href="#attendance-history">Attendance</a>
+<a href="#complaint-history">Complaints</a>
+<a href="#leave-history">Leave History</a>
+</nav>
+
+<main id="driver-overview">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="panel" role="alert">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endwith %}
+
+
+    <section class="panel">
+        <h1>Welcome, {{ driver.username }}</h1>
+        <p>Driver Dashboard | {{ today }}</p>
+
+        {% set current_status =
+            attendance.status if attendance
+            else 'Not Marked' %}
+
+        <span class="status
+            {{ current_status|lower|replace(' ', '-') }}">
+            {{ current_status }}
+        </span>
+    </section>
+
+    <section class="panel" id="assigned-buses">
+
+        <h2>My Assigned Buses and Routes</h2>
+
+        {% for assignment in assignments %}
+
+        <div class="grid">
+
+            <div class="info">
+                <p>Bus Registration</p>
+                <h3>{{ assignment.bus_number }}</h3>
+            </div>
+
+            <div class="info">
+                <p>Assigned Route</p>
+                <h3>
+                    {{ assignment.starting_village }}
+                    to
+                    {{ assignment.destination_village }}
+                </h3>
+            </div>
+
+            <div class="info">
+                <p>Bus Condition / Availability</p>
+                <span class="status
+                    {{ assignment.bus_status|lower }}">
+                    {{ assignment.bus_status }}
+                </span>
+            </div>
+
+            <div class="info">
+                <p>Assignment Status</p>
+                <span class="status
+                    {{ assignment.assignment_status|lower }}">
+                    {{ assignment.assignment_status }}
+                </span>
+                <p>Route: {{ assignment.route_status }}</p>
+            </div>
+
+        </div>
+
+        <br>
+
+        {% else %}
+
+        <p class="muted">
+            No buses or routes have been assigned to you.
+        </p>
+
+        {% endfor %}
+
+    </section>
+
+    <section class="panel" id="duty-management">
+
+        <h2>Duty Management</h2>
+
+        <div class="grid">
+
+            <div class="info">
+                <p>Login Time</p>
+                <h3>
+                    {{ attendance.login_time
+                       if attendance and attendance.login_time
+                       else 'Not recorded' }}
+                </h3>
+            </div>
+
+            <div class="info">
+                <p>Duty Start</p>
+                <h3>
+                    {{ attendance.duty_start
+                       if attendance and attendance.duty_start
+                       else 'Not started' }}
+                </h3>
+            </div>
+
+            <div class="info">
+                <p>Duty End</p>
+                <h3>
+                    {{ attendance.duty_end
+                       if attendance and attendance.duty_end
+                       else 'Not recorded' }}
+                </h3>
+            </div>
+
+        </div>
+
+        <br>
+
+        
+        <div class="grid">
+
+            <div class="info">
+                <p>Working Hours</p>
+                <h3>
+                    {% if attendance %}
+                        {{ attendance.duty_start |
+                           working_hours(attendance.duty_end) }}
+                    {% else %}
+                        00h 00m
+                    {% endif %}
+                </h3>
+            </div>
+
+            <div class="info">
+                <p>Duty Status</p>
+
+                {% if attendance and attendance.duty_end %}
+                    <h3>Completed</h3>
+                {% elif attendance and attendance.duty_start %}
+                    <h3>On Duty</h3>
+                {% else %}
+                    <h3>Not Started</h3>
+                {% endif %}
+
+            </div>
+
+        </div>
+
+        <br>
+
+        <form method="POST"
+              action="{{ url_for('driver_duty') }}"
+              style="display:inline-block;">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <button type="submit"
+                    name="action"
+                    value="start_duty"
+                    style="background:#15803d;color:white;"
+                    {% if attendance and attendance.duty_start %}
+                        disabled
+                    {% endif %}>
+                Start Duty
+            </button>
+
+            <button type="submit"
+                    name="action"
+                    value="end_duty"
+                    style="background:#dc2626;color:white;">
+                End Duty
+            </button>
+
+        </form>
+
+        <p class="muted">
+            Duty timings are recorded in Indian Standard Time.
+        </p>
+
+
+    </section>
+
+    <section class="panel" id="driver-services">
+
+        <h2>Driver Services</h2>
+
+        <div class="grid">
+
+            <div class="info">
+                <h3>Bus Timetable</h3>
+                <p>View scheduled bus timings.</p>
+                <a href="#driver-timetable">View Timetable</a>
+            </div>
+
+            <div class="info">
+                <h3>Report Bus Problem</h3>
+                <p>Inform admin about repairs or faults.</p>
+                
+<a href="#bus-complaints"
+   style="display:inline-block;background:#123b52;
+   color:white;padding:12px 20px;border-radius:6px;
+   text-decoration:none;">
+    Report Problem
+</a>
+
+            </div>
+
+            <div class="info">
+                <h3>Leave Application</h3>
+                <p>Request leave from the admin.</p>
+                <a href="#driver-leave">Apply for Leave</a>
+            </div>
+
+            <div class="info">
+                <h3>Trip History</h3>
+                <p>View your completed trips.</p>
+                <a href="#trip-management">View Trips</a>
+            </div>
+
+        </div>
+
+    </section>
+
+    <section class="panel" id="attendance-history">
+
+        <h2>My Attendance History</h2>
+
+        <div class="table-wrap">
+
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Duty Start</th>
+                        <th>Duty End</th>
+                        <th>Admin Remarks</th>
+                    </tr>
+                </thead>
+
+                <tbody>
+
+                {% for record in attendance_history %}
+
+                    <tr>
+                        <td>{{ record.attendance_date }}</td>
+                        <td>{{ record.status }}</td>
+                        <td>{{ record.duty_start or '-' }}</td>
+                        <td>{{ record.duty_end or '-' }}</td>
+                        <td>{{ record.remarks or '-' }}</td>
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+                        <td colspan="5">
+                            No attendance records available.
+                        </td>
+                    </tr>
+
+                {% endfor %}
+
+                </tbody>
+            </table>
+
+        </div>
+
+    </section>
+
+
+<section class="panel" id="bus-complaints">
+
+    <h2>Report Bus Problem</h2>
+
+    {% if complaint_buses %}
+
+    <form method="POST"
+          action="{{ url_for('driver_complaint') }}">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div class="grid">
+
+            <div class="info">
+                <label>Assigned Bus</label>
+                <br><br>
+
+                <select name="bus_id" required>
+                    {% for bus in complaint_buses %}
+                    <option value="{{ bus.id }}">
+                        {{ bus.bus_number }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div class="info">
+                <label>Problem Category</label>
+                <br><br>
+
+                <select name="category" required>
+                    <option value="">Select Problem</option>
+                    <option>Engine Problem</option>
+                    <option>Brake Problem</option>
+                    <option>Steering Problem</option>
+                    <option>Tyre Problem</option>
+                    <option>Electrical Problem</option>
+                    <option>Battery Problem</option>
+                    <option>Fuel Problem</option>
+                    <option>Accident or Damage</option>
+                    <option>Other</option>
+                </select>
+            </div>
+
+            <div class="info">
+                <label>Priority</label>
+                <br><br>
+
+                <select name="priority" required>
+                    <option>Low</option>
+                    <option selected>Medium</option>
+                    <option>High</option>
+                    <option>Critical</option>
+                </select>
+            </div>
+
+        </div>
+
+        <br>
+
+        <label>Problem Description</label>
+        <br><br>
+
+        <textarea name="description"
+                  rows="5"
+                  minlength="10"
+                  maxlength="2000"
+                  required
+                  placeholder="Describe the problem..."
+                  style="width:100%;padding:12px;
+                  border:1px solid #ccc;border-radius:6px;">
+        </textarea>
+
+        <p style="color:#991b1b;">
+            Do not operate a bus with a critical safety problem.
+            Brake and steering complaints are automatically
+            classified as Critical.
+        </p>
+
+        <button type="submit"
+                style="background:#123b52;color:white;">
+            Submit Complaint
+        </button>
+
+    </form>
+
+    {% else %}
+
+    <p>No assigned buses available for reporting.</p>
+
+    {% endif %}
+
+</section>
+
+<section class="panel" id="complaint-history">
+
+    <h2>My Complaint History</h2>
+
+    <div class="table-wrap">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Bus</th>
+                    <th>Problem</th>
+                    <th>Description</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Reported Time (UTC)</th>
+                    <th>Admin Remarks</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for complaint in complaints %}
+
+                <tr>
+                    <td>#{{ complaint.id }}</td>
+                    <td>{{ complaint.bus_number }}</td>
+                    <td>{{ complaint.category }}</td>
+                    <td>{{ complaint.description }}</td>
+                    <td>{{ complaint.priority }}</td>
+                    <td>{{ complaint.status }}</td>
+                    <td>{{ complaint.reported_at }}</td>
+                    <td>{{ complaint.admin_remarks or '-' }}</td>
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8">
+                        No complaints submitted yet.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<section class="panel" id="driver-leave">
+
+    <h2>Apply for Leave</h2>
+
+    <p>Submit your leave request for admin approval.</p>
+
+    <form method="POST" action="{{ url_for('driver_leave') }}">
+
+        <input type="hidden" name="csrf_token"
+               value="{{ csrf_token() }}">
+
+        <div style="display:flex;gap:20px;flex-wrap:wrap;margin:20px 0;">
+
+            <div>
+                <label>From Date</label><br>
+                <input type="date" name="from_date"
+                       min="{{ today }}" required>
+            </div>
+
+            <div>
+                <label>To Date</label><br>
+                <input type="date" name="to_date"
+                       min="{{ today }}" required>
+            </div>
+
+        </div>
+
+        <label>Reason for Leave</label>
+
+        <textarea name="reason"
+                  rows="4"
+                  minlength="5"
+                  maxlength="1000"
+                  required
+                  placeholder="Enter your reason for leave..."
+                  style="width:100%;padding:12px;border:1px solid #ccc;border-radius:6px;margin:10px 0;"></textarea>
+
+        <p style="color:#64748b;margin-bottom:15px;">
+            Maximum leave duration: 30 days per request.
+            Leave is subject to admin approval.
+        </p>
+
+        <button type="submit"
+                style="background:#174a7e;color:white;padding:12px 20px;border:0;border-radius:6px;cursor:pointer;">
+            Submit Leave Request
+        </button>
+
+    </form>
+
+</section>
+
+<section class="panel" id="leave-history">
+
+    <h2>My Leave History</h2>
+
+    {% if leave_requests %}
+
+    <div style="overflow-x:auto;">
+
+        <table style="width:100%;border-collapse:collapse;">
+
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>From Date</th>
+                    <th>To Date</th>
+                    <th>Reason</th>
+                    <th>Status</th>
+                    <th>Admin Remarks</th>
+                    <th>Requested At (UTC)</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for leave in leave_requests %}
+
+                <tr>
+                    <td>{{ leave.id }}</td>
+                    <td>{{ leave.from_date }}</td>
+                    <td>{{ leave.to_date }}</td>
+                    <td>{{ leave.reason }}</td>
+
+                    <td>
+                        {% if leave.status == 'Approved' %}
+                            <strong style="color:green;">Approved</strong>
+                        {% elif leave.status == 'Rejected' %}
+                            <strong style="color:red;">Rejected</strong>
+                        {% else %}
+                            <strong style="color:#b45309;">Pending</strong>
+                        {% endif %}
+                    </td>
+
+                    <td>{{ leave.admin_remarks or 'Awaiting review' }}</td>
+                    <td>{{ leave.requested_at }}</td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+    {% else %}
+
+        <p>No leave requests submitted yet.</p>
+
+    {% endif %}
+
+</section>
+
+
+
+<section class="panel" id="driver-timetable">
+
+    <h2>My Bus Timetable</h2>
+
+    <p>{{ today_day }}, {{ today }}</p>
+
+    <p>View your assigned bus schedules and service availability. All timings are in IST.</p>
+
+    {% for schedule in timetable %}
+
+    <div style="border:1px solid #ddd;border-radius:10px;padding:20px;margin:20px 0;">
+
+        <h3>Bus {{ schedule.bus_number }}</h3>
+
+        <p>Schedule #{{ schedule.id }}</p>
+
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:15px;flex-wrap:wrap;margin:20px 0;">
+
+            <div>
+                <small>Departure</small>
+
+                <h2 style="color:#174a7e;">
+                    {{ schedule.departure_time }}
+                </h2>
+
+                <strong>{{ schedule.starting_village }}</strong>
+            </div>
+
+            <div style="font-size:25px;">&rarr;</div>
+
+            <div>
+                <small>Arrival</small>
+
+                <h2 style="color:#174a7e;">
+                    {{ schedule.arrival_time }}
+                </h2>
+
+                <strong>{{ schedule.destination_village }}</strong>
+            </div>
+
+        </div>
+
+        <h4>Operating Days</h4>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin:15px 0;">
+
+            {% for day in [
+                'Monday', 'Tuesday', 'Wednesday',
+                'Thursday', 'Friday', 'Saturday', 'Sunday'
+            ] %}
+
+                {% if day in schedule.operating_days.split(',') %}
+
+                <span style="background:#15803d;color:white;padding:8px 12px;border-radius:5px;">
+                    {{ day[:3] }}
+                </span>
+
+                {% else %}
+
+                <span style="background:#eee;color:#777;padding:8px 12px;border-radius:5px;">
+                    {{ day[:3] }}
+                </span>
+
+                {% endif %}
+
+            {% endfor %}
+
+        </div>
+
+        <p>
+            <strong>Schedule Status:</strong>
+            {{ schedule.status }}
+        </p>
+
+        <p>
+            <strong>Bus Status:</strong>
+            {{ schedule.bus_status }}
+        </p>
+
+        <p>
+            <strong>Assignment Status:</strong>
+            {{ schedule.assignment_status }}
+        </p>
+
+        <p>
+            <strong>Route Status:</strong>
+            {{ schedule.route_status }}
+        </p>
+
+        <div style="margin-top:20px;padding:15px;border:1px solid #ddd;border-radius:6px;">
+
+            <strong>Today's Availability:</strong>
+
+            {% if schedule.availability == 'Available Today' %}
+
+                <strong style="color:#15803d;">
+                    {{ schedule.availability }}
+                </strong>
+
+            {% else %}
+
+                <strong style="color:#b45309;">
+                    {{ schedule.availability }}
+                </strong>
+
+            {% endif %}
+
+            {% if schedule.on_leave %}
+
+                <p>You have approved leave today.</p>
+
+            {% endif %}
+
+            {% if schedule.unsafe_bus %}
+
+                <p style="color:#b91c1c;">
+                    Do not operate this bus until safety clearance is provided.
+                </p>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+        <p>No bus schedules have been assigned to you yet.</p>
+
+    {% endfor %}
+
+</section>
+
+
+
+<section class="panel" id="trip-management">
+
+    <h2>Trip Management</h2>
+
+    <p>Manage your scheduled and ongoing bus journeys.</p>
+    <p>Date: {{ today }} | All timings are in IST.</p>
+
+    <div style="display:flex;gap:15px;flex-wrap:wrap;margin:20px 0;">
+
+        {% for label, count, color in [
+            ('Recorded Today', trip_counts.today, '#174a7e'),
+            ('Ongoing', trip_counts.ongoing, '#2563eb'),
+            ('Completed', trip_counts.completed, '#15803d'),
+            ('Interrupted', trip_counts.interrupted, '#b91c1c')
+        ] %}
+
+        <div style="flex:1;min-width:120px;border:1px solid #ddd;border-radius:8px;padding:20px;text-align:center;">
+
+            <h2 class="stat-color-{{ color[1:] }}">
+                {{ count }}
+            </h2>
+
+            <p>{{ label }}</p>
+
+        </div>
+
+        {% endfor %}
+
+    </div>
+
+    <h3>Today's Scheduled Journeys</h3>
+
+    {% for schedule in timetable %}
+
+        {% if today_day in schedule.operating_days.split(',') %}
+
+        <div style="border:1px solid #ddd;border-radius:8px;padding:20px;margin:15px 0;">
+
+            <h3>Bus {{ schedule.bus_number }}</h3>
+
+            <p>Schedule #{{ schedule.id }}</p>
+
+            <p>
+                <strong>Route:</strong>
+                {{ schedule.starting_village }} to
+                {{ schedule.destination_village }}
+            </p>
+
+            <p>
+                <strong>Planned Departure:</strong>
+                {{ schedule.departure_time }}
+            </p>
+
+            <p>
+                <strong>Planned Arrival:</strong>
+                {{ schedule.arrival_time }}
+            </p>
+
+            <p>
+                <strong>Availability:</strong>
+                {{ schedule.availability }}
+            </p>
+
+            {% if schedule.trip %}
+
+                <p>
+                    <strong>Trip Status:</strong>
+                    {{ schedule.trip.status }}
+                </p>
+
+            {% else %}
+
+                <p>
+                    <strong>Trip Status:</strong>
+                    Not Started
+                </p>
+
+            {% endif %}
+
+            {% if schedule.can_start %}
+
+                <form method="POST"
+                      action="{{ url_for('driver_trip') }}"
+                      onsubmit="return confirm('Start this bus journey?');">
+
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token() }}">
+
+                    <input type="hidden"
+                           name="action"
+                           value="start_trip">
+
+                    <input type="hidden"
+                           name="schedule_id"
+                           value="{{ schedule.id }}">
+
+                    <button type="submit"
+                            style="background:#15803d;color:white;margin-top:15px;">
+                        Start Trip
+                    </button>
+
+                </form>
+
+            {% else %}
+
+                <button disabled style="margin-top:15px;opacity:0.6;">
+                    Start Trip Unavailable
+                </button>
+
+            {% endif %}
+
+        </div>
+
+        {% endif %}
+
+    {% endfor %}
+
+    <hr style="margin:25px 0;">
+
+    <h3>Ongoing Trips</h3>
+
+    {% for trip in ongoing_trips %}
+
+    <div style="border:2px solid #2563eb;border-radius:8px;padding:20px;margin:15px 0;">
+
+        <h3>Trip #{{ trip.id }} - In Transit</h3>
+
+        <p><strong>Bus:</strong> {{ trip.bus_number }}</p>
+
+        <p>
+            <strong>Route:</strong>
+            {{ trip.starting_village }} to
+            {{ trip.destination_village }}
+        </p>
+
+        <p><strong>Trip Date:</strong> {{ trip.trip_date }}</p>
+
+        <p>
+            <strong>Actual Departure:</strong>
+            {{ trip.actual_departure }}
+        </p>
+
+        <p>
+            <strong>Planned Arrival:</strong>
+            {{ trip.planned_arrival }}
+        </p>
+
+
+        <section style="margin:20px 0;padding:18px;
+                        border:1px solid #cbd5e1;
+                        border-radius:10px;">
+
+            <h3>Intermediate Stop Tracking</h3>
+
+            {% set tracking = trip_stop_details.get(trip.id) %}
+
+            {% if tracking and tracking.stops %}
+
+                <p>
+                    <strong>
+                        {{ tracking.completed }} of
+                        {{ tracking.total }} stops completed
+                    </strong>
+                </p>
+
+                <progress value="{{ tracking.completed }}"
+                          max="{{ tracking.total }}"
+                          style="width:100%;height:20px;">
+                </progress>
+
+                <p style="font-size:13px;">
+                    Use these controls only when the bus
+                    is safely stopped.
+                </p>
+
+                {% for stop in tracking.stops %}
+
+                <div style="padding:15px;margin:12px 0;
+                            border:1px solid #cbd5e1;
+                            border-left:5px solid
+                            {% if stop.status == 'Departed' %}
+                                #15803d
+                            {% elif stop.is_next %}
+                                #2563eb
+                            {% else %}
+                                #94a3b8
+                            {% endif %};
+                            border-radius:8px;">
+
+                    <h4>
+                        Stop {{ stop.stop_order }} -
+                        {{ stop.village_name }}
+                    </h4>
+
+                    <p>
+                        Scheduled:
+                        {{ stop.scheduled_time }}
+                    </p>
+
+                    <p>
+                        Status:
+                        <strong>{{ stop.status }}</strong>
+                    </p>
+
+                    {% if stop.actual_arrival %}
+                    <p>
+                        Actual Arrival:
+                        {{ stop.actual_arrival }}
+                    </p>
+                    {% endif %}
+
+                    {% if stop.actual_departure %}
+                    <p>
+                        Actual Departure:
+                        {{ stop.actual_departure }}
+                    </p>
+                    {% endif %}
+
+                    {% if stop.is_next %}
+
+                    <form method="POST"
+                          action="{{ url_for('driver_trip') }}">
+
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token() }}">
+
+                        <input type="hidden"
+                               name="trip_id"
+                               value="{{ trip.id }}">
+
+                        <input type="hidden"
+                               name="stop_id"
+                               value="{{ stop.id }}">
+
+                        {% if stop.status == 'Pending' %}
+
+                        <input type="hidden"
+                               name="action"
+                               value="arrive_stop">
+
+                        <button type="submit"
+                                style="background:#15803d;color:white;">
+                            Mark Arrival
+                        </button>
+
+                        {% elif stop.status == 'Arrived' %}
+
+                        <input type="hidden"
+                               name="action"
+                               value="depart_stop">
+
+                        <button type="submit"
+                                style="background:#2563eb;color:white;">
+                            Mark Departure
+                        </button>
+
+                        {% endif %}
+
+                    </form>
+
+                    {% elif stop.status == 'Pending' %}
+
+                    <p>Waiting for previous stop.</p>
+
+                    {% endif %}
+
+                </div>
+
+                {% endfor %}
+
+                {% if tracking.completed == tracking.total %}
+                    <p style="color:#15803d;">
+                        All intermediate stops completed.
+                        Continue to the final destination.
+                    </p>
+                {% endif %}
+
+            {% else %}
+
+                <p>No intermediate stop records for this trip.</p>
+
+            {% endif %}
+
+        </section>
+
+        <form method="POST"
+              action="{{ url_for('driver_trip') }}"
+              onsubmit="return confirm('Confirm arrival at the destination?');">
+
+            <input type="hidden"
+                   name="csrf_token"
+                   value="{{ csrf_token() }}">
+
+            <input type="hidden"
+                   name="action"
+                   value="complete_trip">
+
+            <input type="hidden"
+                   name="trip_id"
+                   value="{{ trip.id }}">
+
+            <label>Journey Remarks (Optional)</label>
+
+            <textarea name="remarks"
+                      maxlength="1000"
+                      placeholder="Enter journey remarks"></textarea>
+
+            <button type="submit"
+                    style="background:#15803d;color:white;margin-top:10px;">
+                Complete Trip
+            </button>
+
+        </form>
+
+        <details style="margin-top:20px;">
+
+            <summary style="color:#b91c1c;cursor:pointer;">
+                Interrupt Journey
+            </summary>
+
+            <p>
+                Stop safely before using this option.
+                Report mechanical or safety problems separately
+                using Bus Complaints.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('driver_trip') }}"
+                  onsubmit="return confirm('Interrupt this journey?');">
+
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token() }}">
+
+                <input type="hidden"
+                       name="action"
+                       value="interrupt_trip">
+
+                <input type="hidden"
+                       name="trip_id"
+                       value="{{ trip.id }}">
+
+                <label>Reason for Interruption</label>
+
+                <textarea name="remarks"
+                          minlength="5"
+                          maxlength="1000"
+                          required
+                          placeholder="Explain why the journey was interrupted"></textarea>
+
+                <button type="submit"
+                        style="background:#b91c1c;color:white;margin-top:10px;">
+                    Interrupt Trip
+                </button>
+
+            </form>
+
+        </details>
+
+    </div>
+
+    {% else %}
+
+        <p>No ongoing journeys.</p>
+
+    {% endfor %}
+
+    <hr style="margin:25px 0;">
+
+    <h3>My Trip History</h3>
+
+    <div class="table-wrap" style="overflow-x:auto;">
+
+        <table>
+
+            <thead>
+                <tr>
+                    <th>Trip ID</th>
+                    <th>Date</th>
+                    <th>Bus</th>
+                    <th>Route</th>
+                    <th>Actual Departure</th>
+                    <th>Actual Arrival</th>
+                    <th>Status</th>
+                    <th>Remarks</th>
+                </tr>
+            </thead>
+
+            <tbody>
+
+                {% for trip in trip_history %}
+
+                <tr>
+
+                    <td>{{ trip.id }}</td>
+
+                    <td>{{ trip.trip_date }}</td>
+
+                    <td>{{ trip.bus_number }}</td>
+
+                    <td>
+                        {{ trip.starting_village }} to
+                        {{ trip.destination_village }}
+                    </td>
+
+                    <td>{{ trip.actual_departure or '-' }}</td>
+
+                    <td>{{ trip.actual_arrival or '-' }}</td>
+
+                    <td>{{ trip.status }}</td>
+
+                    
+    <td>
+
+        {{ trip.remarks or '-' }}
+
+        <details class="trip-performance-details"
+                 style="margin-top:10px;">
+
+            <summary style="cursor:pointer;">
+                Journey Performance
+            </summary>
+
+            <p>
+                <strong>Departure:</strong>
+
+                {{ trip.trip_date | trip_delay(
+                    trip.planned_departure,
+                    trip.actual_departure
+                ) }}
+            </p>
+
+            <p>
+                <strong>Arrival:</strong>
+
+                {{ trip.trip_date | trip_delay(
+                    trip.planned_arrival,
+                    trip.actual_arrival
+                ) }}
+            </p>
+
+            <p>
+                <strong>Planned Duration:</strong>
+
+                {{ trip.planned_departure |
+                    planned_duration(trip.planned_arrival) }}
+            </p>
+
+            <p>
+                <strong>Actual Duration:</strong>
+
+                {% if trip.actual_departure and trip.actual_arrival %}
+
+                    {{ trip.actual_departure |
+                        trip_duration(trip.actual_arrival) }}
+
+                {% elif trip.status == 'In Transit' %}
+
+                    {{ trip.actual_departure | trip_duration }}
+
+                    (Ongoing)
+
+                {% else %}
+
+                    Not available
+
+                {% endif %}
+            </p>
+
+        </details>
+
+    </td>
+    
+
+                </tr>
+
+                {% else %}
+
+                <tr>
+                    <td colspan="8">
+                        No previous journeys recorded.
+                    </td>
+                </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+
+<section class="panel" id="driver-gps">
+
+    <h2>Live GPS Location Sharing</h2>
+
+    <p>
+        Share your bus location with passengers
+        and the transport administrator.
+    </p>
+
+    {% if ongoing_trips %}
+
+        {% for trip in ongoing_trips %}
+
+            <div style="padding:15px;border:1px solid #ddd;border-radius:8px;margin-bottom:15px;">
+
+                <h3>Bus {{ trip.bus_number }}</h3>
+
+                <p>
+                    {{ trip.starting_village }}
+                    to
+                    {{ trip.destination_village }}
+                </p>
+
+                <p>Active Journey: #{{ trip.id }}</p>
+
+                <button type="button"
+                        class="gps-start"
+                        data-trip="{{ trip.id }}"
+                        style="background:#15803d;color:white;">
+                    Start Location Sharing
+                </button>
+
+                <button type="button"
+                        class="gps-stop"
+                        data-trip="{{ trip.id }}"
+                        style="background:#b91c1c;color:white;">
+                    Stop Location Sharing
+                </button>
+
+            </div>
+
+        {% endfor %}
+
+        <div id="gps-status"
+             aria-live="polite"
+             style="padding:15px;background:#f1f5f9;border-radius:8px;">
+
+            Location sharing is currently stopped.
+
+        </div>
+
+        <p id="gps-coordinates"></p>
+        <p id="gps-updated"></p>
+
+        <p>
+            Start location sharing while safely parked.
+            Keep this page open and location permission enabled.
+            Never operate your phone while driving.
+        </p>
+
+    {% else %}
+
+        <p>
+            GPS sharing becomes available after
+            you start an authorised journey.
+        </p>
+
+    {% endif %}
+
+</section>
+\n</main>
+
+
+<script>
+
+    let gpsWatch = null;
+    let activeTrip = null;
+    let lastGpsUpload = 0;
+    let gpsUploading = false;
+    let gpsGeneration = 0;
+
+    const gpsStatus = document.getElementById("gps-status");
+
+    const gpsCsrf = {{ csrf_token() | tojson }};
+
+    function showGpsStatus(message, color) {
+
+        if (!gpsStatus) return;
+
+        gpsStatus.textContent = message;
+        gpsStatus.style.color = color;
+
+    }
+
+    async function uploadLocation(position, generation) {
+
+        if (
+            activeTrip === null ||
+            gpsUploading ||
+            generation !== gpsGeneration
+        ) return;
+
+        const now = Date.now();
+
+        if (now - lastGpsUpload < 10000) return;
+
+        lastGpsUpload = now;
+        gpsUploading = true;
+
+        const tripId = activeTrip;
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('update_driver_location') }}",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": gpsCsrf
+                    },
+                    body: JSON.stringify({
+                        trip_id: tripId,
+                        latitude: position.coords.latitude,
+                        longitude: position.coords.longitude,
+                        accuracy: position.coords.accuracy,
+                        speed: position.coords.speed,
+                        heading: position.coords.heading
+                    })
+                }
+            );
+
+            if (generation !== gpsGeneration) return;
+
+            if (response.status === 403) {
+
+                stopGps();
+
+                showGpsStatus(
+                    "Journey is no longer authorised.",
+                    "#b91c1c"
+                );
+
+                return;
+
+            }
+
+            const data = await response.json();
+
+            if (!response.ok) {
+
+                throw new Error(
+                    data.error || "Location update failed."
+                );
+
+            }
+
+            showGpsStatus(
+                "Live location sharing is active.",
+                "#15803d"
+            );
+
+            document.getElementById(
+                "gps-coordinates"
+            ).textContent =
+                "Latitude: " +
+                position.coords.latitude.toFixed(6) +
+                " | Longitude: " +
+                position.coords.longitude.toFixed(6) +
+                " | Accuracy: " +
+                Math.round(position.coords.accuracy) +
+                " metres";
+
+            document.getElementById(
+                "gps-updated"
+            ).textContent =
+                "Last updated: " +
+                new Date(data.updated_at).toLocaleString(
+                    "en-IN",
+                    { timeZone: "Asia/Kolkata" }
+                ) + " IST";
+
+        } catch (error) {
+
+            if (generation === gpsGeneration) {
+
+                showGpsStatus(
+                    "Location upload failed. Check your connection.",
+                    "#b91c1c"
+                );
+
+            }
+
+        } finally {
+
+            gpsUploading = false;
+
+        }
+
+    }
+
+
+    let gpsStarting = false;
+    let gpsStopping = false;
+    let gpsNative = null;
+
+    function getNativeGps() {
+        const capacitor = window.Capacitor;
+
+        if (
+            capacitor &&
+            typeof capacitor.isNativePlatform === "function" &&
+            capacitor.isNativePlatform()
+        ) {
+            return capacitor.Plugins?.Geolocation || null;
+        }
+
+        return null;
+    }
+
+    async function startGps(tripId) {
+
+        if (
+            gpsWatch !== null ||
+            gpsUploading ||
+            gpsStarting ||
+            gpsStopping
+        ) return;
+
+        const nativeGps = getNativeGps();
+
+        if (!nativeGps && !navigator.geolocation) {
+            showGpsStatus(
+                "GPS is not supported on this device.",
+                "#b91c1c"
+            );
+            return;
+        }
+
+        if (!nativeGps && !window.isSecureContext) {
+            showGpsStatus(
+                "Browser GPS requires HTTPS or localhost.",
+                "#b91c1c"
+            );
+            return;
+        }
+
+        gpsStarting = true;
+        gpsNative = nativeGps;
+        activeTrip = tripId;
+        lastGpsUpload = 0;
+
+        const generation = ++gpsGeneration;
+
+        showGpsStatus(
+            "Waiting for location permission...",
+            "#b45309"
+        );
+
+        const options = {
+            enableHighAccuracy: true,
+            maximumAge: 5000,
+            timeout: 15000
+        };
+
+        try {
+
+            if (nativeGps) {
+
+                let permission =
+                    await nativeGps.checkPermissions();
+
+                if (generation !== gpsGeneration) return;
+
+                if (
+                    permission.location !== "granted" &&
+                    permission.coarseLocation !== "granted"
+                ) {
+                    permission =
+                        await nativeGps.requestPermissions();
+                }
+
+                if (generation !== gpsGeneration) return;
+
+                if (
+                    permission.location !== "granted" &&
+                    permission.coarseLocation !== "granted"
+                ) {
+                    throw new Error(
+                        "Location permission was denied."
+                    );
+                }
+
+                const watchId = await nativeGps.watchPosition(
+                    options,
+                    function(position, error) {
+
+                        if (generation !== gpsGeneration) return;
+
+                        if (error) {
+                            showGpsStatus(
+                                "GPS unavailable: " + error.message,
+                                "#b91c1c"
+                            );
+                            return;
+                        }
+
+                        if (position) {
+                            uploadLocation(position, generation);
+                        }
+                    }
+                );
+
+                if (generation !== gpsGeneration) {
+                    await nativeGps.clearWatch({ id: watchId });
+                    return;
+                }
+
+                gpsWatch = watchId;
+
+            } else {
+
+                gpsWatch = navigator.geolocation.watchPosition(
+
+                    function(position) {
+                        uploadLocation(position, generation);
+                    },
+
+                    function(error) {
+
+                        if (generation !== gpsGeneration) return;
+
+                        if (error.code === 1) {
+                            stopGps();
+                        } else {
+                            showGpsStatus(
+                                "GPS unavailable: " + error.message,
+                                "#b91c1c"
+                            );
+                        }
+                    },
+
+                    options
+                );
+            }
+
+        } catch (error) {
+
+            if (generation === gpsGeneration) {
+                activeTrip = null;
+                gpsNative = null;
+
+                showGpsStatus(
+                    "Unable to start GPS: " + error.message,
+                    "#b91c1c"
+                );
+            }
+
+        } finally {
+            gpsStarting = false;
+        }
+    }
+
+    async function stopGps() {
+        if (gpsStopping) return;
+        gpsStopping = true;
+        try {
+
+
+        const tripId = activeTrip;
+
+        ++gpsGeneration;
+
+        const watchId = gpsWatch;
+        const nativeGps = gpsNative;
+
+        gpsWatch = null;
+        gpsNative = null;
+
+        if (watchId !== null) {
+            try {
+                if (nativeGps) {
+                    await nativeGps.clearWatch({ id: watchId });
+                } else {
+                    navigator.geolocation.clearWatch(watchId);
+                }
+            } catch (error) {
+                console.error("GPS cleanup failed:", error);
+            }
+        }
+
+        activeTrip = null;
+
+        showGpsStatus(
+            "Location collection stopped.",
+            "#64748b"
+        );
+
+        if (tripId === null) return;
+
+        while (gpsUploading) {
+
+            await new Promise(
+                resolve => setTimeout(resolve, 100)
+            );
+
+        }
+
+        try {
+
+            const response = await fetch(
+                "{{ url_for('stop_driver_location') }}",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": gpsCsrf
+                    },
+                    body: JSON.stringify({
+                        trip_id: tripId
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error("Stop request failed.");
+            }
+
+            showGpsStatus(
+                "Location sharing stopped.",
+                "#64748b"
+            );
+
+        } catch (error) {
+
+            showGpsStatus(
+                "GPS stopped locally. Server confirmation failed.",
+                "#b45309"
+            );
+
+        }
+
+        } finally {
+            gpsStopping = false;
+        }
+
+    }
+
+    document.querySelectorAll(
+        ".gps-start"
+    ).forEach(function(button) {
+
+        button.addEventListener("click", function() {
+
+            startGps(Number(button.dataset.trip));
+
+        });
+
+    });
+
+    document.querySelectorAll(
+        ".gps-stop"
+    ).forEach(function(button) {
+
+        button.addEventListener("click", stopGps);
+
+    });
+
+</script>
+\n
+<footer class="rbc-footer">
+    <strong>RuralBusConnect</strong>
+    <p>Connecting Villages. Connecting People.</p>
+</footer>
+
+<button type="button"
+        id="rbc-back-top"
+        aria-label="Back to top"
+        title="Back to top">
+    &#8593;
+</button>
+
+<script>
+    document.getElementById("rbc-back-top")
+        .addEventListener("click", function() {
+            window.scrollTo({
+                top: 0,
+                behavior: "auto"
+            });
+        });
+</script>
+
+</body>
+</html>
